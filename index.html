@@ -1314,15 +1314,14 @@
               : targetVal.startsWith('c:') ? characters.filter((x) => 'c:' + x.id === targetVal)
               : roomData.summons.filter((x) => 's:' + x.id === targetVal);
             const amt = base + (Number(sk.value) || 0);
-            targetNote = `랜덤 → ${picked.name}`;
-          }
-        } else if (tVal.startsWith('c:')) {
-          targets = characters.filter((x) => 'c:' + x.id === tVal);
-          targetNote = targets[0] ? targets[0].name : '';
-        } else {
-          targets = roomData.summons.filter((x) => 's:' + x.id === tVal);
-          targetNote = targets[0] ? `[소환] ${targets[0].name}` : '';
-        }
+            targets.forEach((t) => {
+              if (action === 'heal') {
+                const maxHp = Math.max(1, Number(t.maxHp) || 100);
+                t.curHp = Math.min(maxHp, (t.curHp ?? maxHp) + amt);
+              } else {
+                if (!Array.isArray(t.buffs)) t.buffs = [];
+                t.buffs.push({ name: sk.name, value: amt });
+              }
             });
             const fText = action === 'heal' ? `회복량 +${amt}` : `버프 [${sk.name}] 부여`;
             banner.className = 'rounded-xl border border-emerald-500/50 bg-emerald-950/30 p-3.5 space-y-1';
@@ -1395,14 +1394,14 @@
           if (pool.length) {
             const picked = pool[Math.floor(Math.random() * pool.length)];
             targets = [picked];
-            targetNote = `🎲 랜덤 → ${picked.name}`;
+            targetNote = `랜덤 → ${picked.name}`;
           }
         } else if (tVal.startsWith('c:')) {
           targets = characters.filter((x) => 'c:' + x.id === tVal);
           targetNote = targets[0] ? targets[0].name : '';
         } else {
           targets = roomData.summons.filter((x) => 's:' + x.id === tVal);
-          targetNote = targets[0] ? `🐾 ${targets[0].name}` : '';
+          targetNote = targets[0] ? `[소환] ${targets[0].name}` : '';
         }
 
         targets.forEach((t) => {
