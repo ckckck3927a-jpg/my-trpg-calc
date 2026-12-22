@@ -1103,11 +1103,17 @@
           const pct = Math.max(0, Math.min(100, Math.round((s.curHp / Math.max(1, s.maxHp)) * 100)));
           const atk = Number(s.atk) || 0;
           const agi = Number(s.agi) || 0;
+          const avatarHtml = s.avatar
+            ? `<img src="${s.avatar}" alt="" class="w-8 h-8 rounded-full object-cover border border-cyan-500/40 shrink-0" />`
+            : `<div class="w-8 h-8 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-sm shrink-0">🐾</div>`;
           return `
             <div class="bg-slate-950/70 border border-cyan-500/30 rounded-xl p-2.5 space-y-1">
-              <div class="flex items-center justify-between text-xs font-bold">
-                <span class="text-cyan-200">🐾 ${s.name} <span class="text-[10px] text-slate-400">(${s.owner})</span></span>
-                <button type="button" data-rm-sm="${s.id}" class="text-slate-500 hover:text-rose-400">×</button>
+              <div class="flex items-center justify-between gap-2 text-xs font-bold">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${avatarHtml}
+                  <span class="text-cyan-200 truncate">${s.name} <span class="text-[10px] text-slate-400">(${s.owner})</span></span>
+                </div>
+                <button type="button" data-rm-sm="${s.id}" class="text-slate-500 hover:text-rose-400 shrink-0">×</button>
               </div>
               <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
                 <span>공격 ${atk} · 민첩 ${agi}</span>
@@ -1284,6 +1290,7 @@
               curHp: smHp,
               atk: smAtk,
               agi: smAgi,
+              avatar: sk.summonAvatar || '',
               owner: ch.name,
               stats: [
                 { id: 'sm_atk', name: '공격력', value: smAtk },
@@ -1530,6 +1537,15 @@
           const valLabel = sk.action === 'summon' ? '소환 HP' : sk.type === 'stack' ? '스택당' : sk.type === 'hp_percent' ? '비례%' : '고정';
           const summonStatInputs = sk.action === 'summon' ? `
             <div class="space-y-2 pt-2 border-t border-slate-800/80">
+              <div class="flex flex-wrap items-center gap-2 bg-slate-900/60 border border-slate-800 rounded-lg p-2">
+                <img src="${sk.summonAvatar || 'https://placehold.co/48x48/1e293b/94a3b8?text=🐾'}" alt="소환수 프로필" class="sk-sm-avatar-preview w-9 h-9 rounded-full object-cover border border-slate-700 shrink-0" />
+                <input type="text" value="${sk.summonAvatar || ''}" placeholder="소환수 프로필 이미지 URL" class="sk-sm-avatar-url flex-1 min-w-[120px] bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white outline-none" />
+                <label class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-cyan-300 cursor-pointer shrink-0">
+                  업로드
+                  <input type="file" accept="image/*" class="sk-sm-avatar-file hidden" />
+                </label>
+                <button type="button" class="sk-sm-avatar-clear px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 border border-slate-700 text-[10px] text-rose-300 shrink-0">제거</button>
+              </div>
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-[10px] text-cyan-300 font-bold">소환수 스텟:</span>
                 <span class="text-[10px] text-slate-400">공격력</span>
@@ -1581,6 +1597,17 @@
           if (smAtkEl) smAtkEl.oninput = (e) => sk.summonAtk = Math.max(0, Number(e.target.value) || 0);
           const smAgiEl = card.querySelector('.sk-sm-agi');
           if (smAgiEl) smAgiEl.oninput = (e) => sk.summonAgi = Math.max(0, Number(e.target.value) || 0);
+          const smAvatarUrlEl = card.querySelector('.sk-sm-avatar-url');
+          const smAvatarFileEl = card.querySelector('.sk-sm-avatar-file');
+          const smAvatarClearEl = card.querySelector('.sk-sm-avatar-clear');
+          if (smAvatarUrlEl) smAvatarUrlEl.onchange = (e) => { sk.summonAvatar = e.target.value.trim(); renderEditSkills(); };
+          if (smAvatarFileEl) smAvatarFileEl.onchange = (e) => {
+            const f = e.target.files[0];
+            if (!f) return;
+            compressImage(f, 200, (url) => { sk.summonAvatar = url; renderEditSkills(); });
+            e.target.value = '';
+          };
+          if (smAvatarClearEl) smAvatarClearEl.onclick = () => { sk.summonAvatar = ''; renderEditSkills(); };
           const smAddBtn = card.querySelector('.sk-sm-add-skill');
           const smListWrap = card.querySelector('.sk-sm-skills-list');
           if (smAddBtn && smListWrap) {
