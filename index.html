@@ -161,7 +161,7 @@
   <div id="startupScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-black p-4 overflow-y-auto">
     <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-6 my-auto">
       <div class="text-center space-y-2">
-        <div id="startLogoBox" class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-2xl overflow-hidden">🎲</div>
+        <div id="startLogoBox" class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-sm font-extrabold text-cyan-300 overflow-hidden">TRPG</div>
         <h1 class="text-2xl font-extrabold text-white tracking-tight">TRPG 온라인 전투 계산기</h1>
         <p class="text-xs text-slate-400">방 코드를 입력하고 플레이어 또는 GM 모드로 입장하세요.</p>
       </div>
@@ -175,13 +175,13 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button id="joinPlayerBtn" type="button"
           class="p-4 rounded-2xl bg-slate-800/80 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400 transition text-left space-y-1.5">
-          <div id="startPlayerIconBox" class="w-9 h-9 rounded-xl bg-slate-950/60 border border-slate-700/70 flex items-center justify-center text-xl overflow-hidden">🗡️</div>
+          <div id="startPlayerIconBox" class="w-9 h-9 rounded-xl bg-slate-950/60 border border-slate-700/70 flex items-center justify-center text-xs font-extrabold text-cyan-300 overflow-hidden">PL</div>
           <div class="text-sm font-extrabold text-white">플레이어 모드</div>
           <div class="text-[11px] text-slate-400">캐릭터 선택, 스킬 사용, 주사위 굴림</div>
         </button>
         <button id="joinGmBtn" type="button"
           class="p-4 rounded-2xl bg-slate-800/80 hover:bg-purple-500/15 border border-slate-700 hover:border-purple-400 transition text-left space-y-1.5">
-          <div id="startGmIconBox" class="w-9 h-9 rounded-xl bg-slate-950/60 border border-slate-700/70 flex items-center justify-center text-xl overflow-hidden">👑</div>
+          <div id="startGmIconBox" class="w-9 h-9 rounded-xl bg-slate-950/60 border border-slate-700/70 flex items-center justify-center text-xs font-extrabold text-purple-300 overflow-hidden">GM</div>
           <div class="text-sm font-extrabold text-white">GM 모드</div>
           <div class="text-[11px] text-slate-400">보스 관리, 보스 스킬, 배경/HP 제어</div>
         </button>
@@ -190,17 +190,17 @@
       <div class="pt-3 border-t border-slate-800 grid grid-cols-2 gap-2">
         <button id="startOpenRepoBtn" type="button"
           class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300 transition">
-          👤 캐릭터 저장소
+          캐릭터 저장소
         </button>
         <button id="startOpenDictBtn" type="button"
           class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 transition">
-          ✨ 상태이상 사전
+          상태이상 사전
         </button>
       </div>
 
       <!-- 테마 선택 (8종) -->
       <div class="pt-3 border-t border-slate-800 space-y-2">
-        <div class="text-[11px] font-bold text-slate-400 text-center">🎨 인터페이스 테마</div>
+        <div class="text-[11px] font-bold text-slate-400 text-center">인터페이스 테마</div>
         <div id="themeSelectorGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] font-bold">
           <button type="button" data-theme-pick="white-blue" class="theme-btn px-2 py-1.5 rounded-lg border border-blue-300 bg-white text-blue-600">화이트-블루</button>
           <button type="button" data-theme-pick="white-red" class="theme-btn px-2 py-1.5 rounded-lg border border-red-300 bg-white text-red-600">화이트-레드</button>
@@ -216,7 +216,7 @@
       <!-- 시작 화면 아이콘 이미지 커스터마이징 -->
       <div class="pt-2 border-t border-slate-800/80">
         <button id="toggleStartIconCfgBtn" type="button" class="w-full text-[11px] font-bold text-slate-400 hover:text-cyan-300 transition">
-          🖼 시작 화면 아이콘 이미지 직접 넣기 ▾
+          시작 화면 아이콘 이미지 직접 넣기 ▾
         </button>
         <div id="startIconCfgPanel" class="hidden mt-3 space-y-2 text-[11px]">
           <div class="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
@@ -266,10 +266,10 @@
         <span id="syncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-400">로컬</span>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
-        <button id="openRepoBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300">👤 저장소</button>
-        <button id="openDictBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300">✨ 상태이상</button>
+        <button id="openRepoBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300">저장소</button>
+        <button id="openDictBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300">상태이상</button>
         <button id="switchModeBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">모드 전환</button>
-        <button id="goHomeBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">🏠 홈으로</button>
+        <button id="goHomeBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">홈으로</button>
       </div>
     </header>
 
@@ -303,7 +303,7 @@
       <!-- GM 보스 스킬 드로어 -->
       <div class="gm-only hidden pt-3 border-t border-slate-800 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-extrabold text-rose-300">⚔️ GM 보스 스킬 사용</span>
+          <span class="text-xs font-extrabold text-rose-300">GM 보스 스킬 사용</span>
           <div class="flex flex-wrap items-center gap-2">
             <select id="bossTargetSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white outline-none"></select>
             <select id="bossSkillSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white outline-none"></select>
@@ -345,8 +345,8 @@
     <!-- 민첩 순서 바 -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-extrabold text-cyan-300">⚡ 민첩 순서</span>
-        <button id="nextTurnBtn" type="button" class="gm-only hidden px-2.5 py-1 rounded-lg bg-cyan-600/20 border border-cyan-500/40 text-cyan-200 text-[11px] font-bold">다음 턴 ▶</button>
+        <span class="text-xs font-extrabold text-cyan-300">민첩 순서</span>
+        <button id="nextTurnBtn" type="button" class="gm-only hidden px-2.5 py-1 rounded-lg bg-cyan-600/20 border border-cyan-500/40 text-cyan-200 text-[11px] font-bold">다음 턴</button>
       </div>
       <div id="turnOrderBar" class="flex flex-wrap gap-2"></div>
     </section>
@@ -354,7 +354,7 @@
     <!-- 플레이어 체력 바 (민첩 순서 바로 아래) -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-extrabold text-rose-300">❤️ 플레이어 체력</span>
+        <span class="text-xs font-extrabold text-rose-300">플레이어 체력</span>
         <button id="resetPartyHpBtn" type="button" class="gm-only hidden px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold">전체 체력 초기화</button>
       </div>
       <div id="partyHpBarList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
@@ -363,7 +363,7 @@
     <!-- 소환수 패널 -->
     <section id="summonSection" class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-extrabold text-cyan-200">🐾 소환수</span>
+        <span class="text-xs font-extrabold text-cyan-200">소환수</span>
         <span class="text-[11px] text-slate-400">스킬의 [소환(소환수)] 용도로 소환됩니다.</span>
       </div>
       <div id="summonList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
@@ -389,7 +389,7 @@
 
         <!-- 아군 치료/버프 대상 선택 -->
         <div id="allyTargetBox" class="hidden space-y-1">
-          <label for="allyTargetSelect" class="text-xs font-bold text-emerald-300">💚 치료/버프 대상 아군</label>
+          <label for="allyTargetSelect" class="text-xs font-bold text-emerald-300">치료/버프 대상 아군</label>
           <select id="allyTargetSelect" class="w-full bg-slate-950 border border-emerald-500/40 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none"></select>
         </div>
 
@@ -421,7 +421,7 @@
           <div class="flex flex-col sm:flex-row gap-2">
             <input id="manualDiceInput" type="number" placeholder="GM 직접 입력 (선택)" class="hidden gm-only flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-mono text-white outline-none" />
             <button id="rollBtn" type="button" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-sm shadow-lg transition">
-              🎲 주사위 굴리고 실행
+              주사위 굴리고 실행
             </button>
           </div>
         </div>
@@ -440,14 +440,14 @@
       <div class="lg:col-span-5 flex flex-col gap-4">
         <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
           <div class="flex items-center justify-between">
-            <h2 class="text-xs font-extrabold text-emerald-300">📜 전투 로그</h2>
+            <h2 class="text-xs font-extrabold text-emerald-300">전투 로그</h2>
             <button id="clearLogBtn" type="button" class="gm-only hidden text-[11px] text-slate-400 hover:text-rose-400">비우기</button>
           </div>
           <div id="logList" class="space-y-1.5 max-h-52 overflow-y-auto pr-1 text-xs"></div>
         </section>
 
         <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5 flex-1">
-          <h2 class="text-xs font-extrabold text-cyan-300">💬 실시간 채팅</h2>
+          <h2 class="text-xs font-extrabold text-cyan-300">실시간 채팅</h2>
           <div id="chatList" class="space-y-2 max-h-56 overflow-y-auto pr-1 text-xs flex-1"></div>
           <form id="chatForm" class="flex gap-1.5 pt-2 border-t border-slate-800">
             <input id="chatInput" type="text" placeholder="메시지 입력..." class="flex-1 bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none" />
@@ -477,8 +477,8 @@
   <div id="repoModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3 sm:p-5">
     <div class="w-full max-w-3xl max-h-[92vh] flex flex-col bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
       <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-        <h2 class="text-base font-extrabold text-white">👤 캐릭터 저장소</h2>
-        <button id="closeRepoBtn" type="button" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1">닫기 ✕</button>
+        <h2 class="text-base font-extrabold text-white">캐릭터 저장소</h2>
+        <button id="closeRepoBtn" type="button" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1">닫기</button>
       </div>
 
       <div class="flex-1 overflow-y-auto p-4 grid grid-cols-1 md:grid-cols-12 gap-4">
@@ -518,7 +518,7 @@
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-cyan-300">스텟 (d15: 1~15)</span>
               <div class="flex gap-1.5">
-                <button id="rollAllStatsBtn" type="button" class="px-2 py-1 rounded-lg bg-purple-600/25 border border-purple-500/40 text-[11px] font-bold text-purple-200">🎲 전체 d15</button>
+                <button id="rollAllStatsBtn" type="button" class="px-2 py-1 rounded-lg bg-purple-600/25 border border-purple-500/40 text-[11px] font-bold text-purple-200">전체 d15</button>
                 <button id="addStatBtn" type="button" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-200">+ 스텟 추가</button>
               </div>
             </div>
@@ -538,7 +538,7 @@
           <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
             <div class="text-xs font-bold text-emerald-300">+ 새 상태이상 제작 (제작 즉시 위 스킬에 연결 가능)</div>
             <div class="grid grid-cols-12 gap-1.5 items-center">
-              <input id="qStIcon" type="text" value="✨" class="col-span-2 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-center text-white outline-none" />
+              <input id="qStIcon" type="text" value="" placeholder="기호" class="col-span-2 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-center text-white outline-none" />
               <input id="qStName" type="text" placeholder="이름 (예: 동상, 출혈)" class="col-span-5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white outline-none" />
               <select id="qStColor" class="col-span-3 bg-slate-900 border border-slate-700 rounded-lg px-1 py-1 text-xs text-white outline-none">
                 <option value="red">빨강</option>
@@ -586,13 +586,13 @@
   <div id="statusDictModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
     <div class="w-full max-w-lg max-h-[88vh] flex flex-col bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
       <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-        <h2 class="text-base font-extrabold text-amber-300">✨ 상태이상 사전</h2>
-        <button id="closeDictBtn" type="button" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1">닫기 ✕</button>
+        <h2 class="text-base font-extrabold text-amber-300">상태이상 사전</h2>
+        <button id="closeDictBtn" type="button" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1">닫기</button>
       </div>
       <div class="flex-1 overflow-y-auto p-4 space-y-4">
         <form id="addStatusForm" class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
           <div class="grid grid-cols-12 gap-1.5 items-center">
-            <input id="stIconInput" type="text" value="🔥" class="col-span-2 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-center text-white outline-none" />
+            <input id="stIconInput" type="text" value="" placeholder="기호" class="col-span-2 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-center text-white outline-none" />
             <input id="stNameInput" type="text" placeholder="상태이상 이름" required class="col-span-5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white outline-none" />
             <select id="stColorInput" class="col-span-3 bg-slate-900 border border-slate-700 rounded-lg px-1 py-1.5 text-xs text-white outline-none">
               <option value="red">빨강</option>
@@ -709,16 +709,16 @@
       } catch (e) {}
 
       function renderStartIcons() {
-        const applyIcon = (id, src, fallbackEmoji) => {
+        const applyIcon = (id, src, fallbackText) => {
           const el = $(id);
           if (!el) return;
           el.innerHTML = src
             ? `<img src="${src}" alt="" class="w-full h-full object-cover" />`
-            : fallbackEmoji;
+            : fallbackText;
         };
-        applyIcon('startLogoBox', uiIcons.logo, '🎲');
-        applyIcon('startPlayerIconBox', uiIcons.player, '🗡️');
-        applyIcon('startGmIconBox', uiIcons.gm, '👑');
+        applyIcon('startLogoBox', uiIcons.logo, 'TRPG');
+        applyIcon('startPlayerIconBox', uiIcons.player, 'PL');
+        applyIcon('startGmIconBox', uiIcons.gm, 'GM');
       }
 
       function saveStartIcons() {
@@ -1029,7 +1029,7 @@
         const wrap = $('turnOrderBar');
         const list = characters.map((c) => ({ name: c.name, agi: getCharAgility(c), isBoss: false, isSummon: false }));
         (roomData.summons || []).forEach((s) => {
-          list.push({ name: `🐾 ${s.name}`, agi: Number(s.agi) || 0, isBoss: false, isSummon: true });
+          list.push({ name: `[소환] ${s.name}`, agi: Number(s.agi) || 0, isBoss: false, isSummon: true });
         });
         if (roomData.boss.name && roomData.boss.name.trim()) {
           list.push({ name: roomData.boss.name, agi: 0, isBoss: true, isSummon: false });
@@ -1049,7 +1049,7 @@
                 : item.isSummon
                   ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
                   : 'bg-slate-950 border-slate-800 text-slate-400'
-          }">${i === curIdx ? '▶ ' : ''}${item.isBoss ? '👑 ' : ''}${item.name} ${item.isBoss ? '' : `(${item.agi})`}</div>
+          }">${i === curIdx ? '[현재] ' : ''}${item.isBoss ? '[BOSS] ' : ''}${item.name} ${item.isBoss ? '' : `(${item.agi})`}</div>
         `).join('');
       }
 
@@ -1105,7 +1105,7 @@
           const agi = Number(s.agi) || 0;
           const avatarHtml = s.avatar
             ? `<img src="${s.avatar}" alt="" class="w-8 h-8 rounded-full object-cover border border-cyan-500/40 shrink-0" />`
-            : `<div class="w-8 h-8 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-sm shrink-0">🐾</div>`;
+            : `<div class="w-8 h-8 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0">IMG</div>`;
           return `
             <div class="bg-slate-950/70 border border-cyan-500/30 rounded-xl p-2.5 space-y-1">
               <div class="flex items-center justify-between gap-2 text-xs font-bold">
@@ -1141,9 +1141,9 @@
         const sSel = $('bossSkillSelect');
         const prevVal = tSel.value;
         tSel.innerHTML = `<option value="ALL">전체 파티</option>` +
-          `<option value="RANDOM">🎲 랜덤 단일 (1명)</option>` +
+          `<option value="RANDOM">랜덤 단일 (1명)</option>` +
           characters.map((c) => `<option value="c:${c.id}">${c.name}</option>`).join('') +
-          roomData.summons.map((s) => `<option value="s:${s.id}">🐾 ${s.name}</option>`).join('');
+          roomData.summons.map((s) => `<option value="s:${s.id}">[소환] ${s.name}</option>`).join('');
         if (prevVal && [...tSel.options].some((o) => o.value === prevVal)) {
           tSel.value = prevVal;
         }
@@ -1231,7 +1231,7 @@
           const skills = Array.isArray(sm.skills) && sm.skills.length ? sm.skills : [
             { id: 'sm_basic', name: `${sm.name} 공격`, action: 'attack', type: 'fixed', value: 0, statId: stats[0].id, statusIds: [] }
           ];
-          return { ...sm, isSummon: true, name: `🐾 ${sm.name}`, stats, skills };
+          return { ...sm, isSummon: true, name: `[소환] ${sm.name}`, stats, skills };
         }
         return characters.find((c) => c.id === actorId) || null;
       }
@@ -1299,11 +1299,11 @@
               skills: customSkills
             };
             roomData.summons.push(newSm);
-            const fText = `판정 성공 (${statVal} - ${diceValue} = ${base}) → 🐾 ${sk.name} (HP ${smHp} / 공격 ${smAtk} / 민첩 ${smAgi} / 스킬 ${customSkills.length}개) 소환!`;
+            const fText = `판정 성공 (${statVal} - ${diceValue} = ${base}) → [소환] ${sk.name} (HP ${smHp} / 공격 ${smAtk} / 민첩 ${smAgi} / 스킬 ${customSkills.length}개) 소환`;
             banner.className = 'rounded-xl border border-cyan-500/50 bg-cyan-950/30 p-3.5 space-y-1';
             badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300';
             badge.textContent = '소환';
-            headline.textContent = `🐾 ${sk.name} 소환 완료!`;
+            headline.textContent = `${sk.name} 소환 완료`;
             formula.textContent = fText;
             roomData.logs.unshift({ cancelled: false, title: `${ch.name} · ${sk.name} 소환`, formula: fText, time });
             toast(`'${sk.name}' 소환 완료!`, 'success');
@@ -1314,14 +1314,15 @@
               : targetVal.startsWith('c:') ? characters.filter((x) => 'c:' + x.id === targetVal)
               : roomData.summons.filter((x) => 's:' + x.id === targetVal);
             const amt = base + (Number(sk.value) || 0);
-            targets.forEach((t) => {
-              if (action === 'heal') {
-                const max = Math.max(1, Number(t.maxHp) || 100);
-                t.curHp = Math.min(max, (t.curHp ?? max) + amt);
-              } else {
-                if (!Array.isArray(t.buffs)) t.buffs = [];
-                t.buffs.push({ name: sk.name });
-              }
+            targetNote = `랜덤 → ${picked.name}`;
+          }
+        } else if (tVal.startsWith('c:')) {
+          targets = characters.filter((x) => 'c:' + x.id === tVal);
+          targetNote = targets[0] ? targets[0].name : '';
+        } else {
+          targets = roomData.summons.filter((x) => 's:' + x.id === tVal);
+          targetNote = targets[0] ? `[소환] ${targets[0].name}` : '';
+        }
             });
             const fText = action === 'heal' ? `회복량 +${amt}` : `버프 [${sk.name}] 부여`;
             banner.className = 'rounded-xl border border-emerald-500/50 bg-emerald-950/30 p-3.5 space-y-1';
@@ -1538,7 +1539,7 @@
           const summonStatInputs = sk.action === 'summon' ? `
             <div class="space-y-2 pt-2 border-t border-slate-800/80">
               <div class="flex flex-wrap items-center gap-2 bg-slate-900/60 border border-slate-800 rounded-lg p-2">
-                <img src="${sk.summonAvatar || 'https://placehold.co/48x48/1e293b/94a3b8?text=🐾'}" alt="소환수 프로필" class="sk-sm-avatar-preview w-9 h-9 rounded-full object-cover border border-slate-700 shrink-0" />
+                <img src="${sk.summonAvatar || 'https://placehold.co/48x48/1e293b/94a3b8?text=IMG'}" alt="소환수 프로필" class="sk-sm-avatar-preview w-9 h-9 rounded-full object-cover border border-slate-700 shrink-0" />
                 <input type="text" value="${sk.summonAvatar || ''}" placeholder="소환수 프로필 이미지 URL" class="sk-sm-avatar-url flex-1 min-w-[120px] bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white outline-none" />
                 <label class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-cyan-300 cursor-pointer shrink-0">
                   업로드
@@ -1555,7 +1556,7 @@
               </div>
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
-                  <span class="text-[10px] text-amber-300 font-bold">🐾 소환수 전용 스킬</span>
+                  <span class="text-[10px] text-amber-300 font-bold">소환수 전용 스킬</span>
                   <button type="button" class="sk-sm-add-skill px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-amber-200">+ 스킬 추가</button>
                 </div>
                 <div class="sk-sm-skills-list space-y-1.5"></div>
@@ -1692,7 +1693,7 @@
         if (!cSel) return;
         cSel.innerHTML = `<option value="">— 선택 안 함 (관전/빈칸) —</option>` +
           characters.map((c) => `<option value="${c.id}" ${c.id === activeCharId ? 'selected' : ''}>${c.name}</option>`).join('') +
-          (roomData.summons || []).map((s) => `<option value="s:${s.id}" ${activeCharId === 's:' + s.id ? 'selected' : ''}>🐾 ${s.name} (소환수 · 공격 ${s.atk ?? 10} / 민첩 ${s.agi ?? 10})</option>`).join('');
+          (roomData.summons || []).map((s) => `<option value="s:${s.id}" ${activeCharId === 's:' + s.id ? 'selected' : ''}>[소환] ${s.name} (공격 ${s.atk ?? 10} / 민첩 ${s.agi ?? 10})</option>`).join('');
 
         const grid = $('skillGrid');
         const ch = getActorById(activeCharId);
@@ -1750,7 +1751,7 @@
         if (showAlly) {
           $('allyTargetSelect').innerHTML = `<option value="ALL">전체 파티 (아군 + 소환수)</option>` +
             characters.map((c) => `<option value="c:${c.id}">${c.name}</option>`).join('') +
-            roomData.summons.map((s) => `<option value="s:${s.id}">🐾 ${s.name}</option>`).join('');
+            roomData.summons.map((s) => `<option value="s:${s.id}">[소환] ${s.name}</option>`).join('');
         }
 
         const showStack = activeSk && activeSk.type === 'stack' && (activeSk.action || 'attack') === 'attack';
@@ -1883,7 +1884,7 @@
         if (!name) return toast('상태이상 이름을 입력하세요.', 'warn');
         roomData.statusDict.push({
           id: 'sd_' + Date.now(),
-          icon: $('qStIcon').value || '✨',
+          icon: $('qStIcon').value || '',
           name,
           color: $('qStColor').value,
           duration: Math.max(1, Number($('qStDur').value) || 1),
@@ -1903,7 +1904,7 @@
         e.preventDefault();
         roomData.statusDict.push({
           id: 'sd_' + Date.now(),
-          icon: $('stIconInput').value || '🔥',
+          icon: $('stIconInput').value || '',
           name: $('stNameInput').value.trim(),
           color: $('stColorInput').value,
           duration: Math.max(1, Number($('stDurInput').value) || 1),
