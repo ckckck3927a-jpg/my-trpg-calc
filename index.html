@@ -127,7 +127,6 @@
     .bg-slate-900, .bg-slate-900\/70 {
       background-color: var(--t-card) !important;
     }
-    /* 배경 사진 활성화 시 카드가 살짝 반투명해져 배경 분위기를 살림 */
     body.has-wall-bg .bg-slate-900 {
       background-color: color-mix(in srgb, var(--t-card) 86%, transparent) !important;
       backdrop-filter: blur(8px);
@@ -149,6 +148,10 @@
       color: var(--t-accent-text) !important;
       border-color: var(--t-accent) !important;
     }
+    button:disabled {
+      opacity: 0.4 !important;
+      cursor: not-allowed !important;
+    }
     .theme-btn.active {
       border-color: var(--t-accent) !important;
       box-shadow: 0 0 0 2px var(--t-accent);
@@ -163,9 +166,17 @@
     <div id="customBgDim" class="absolute inset-0 bg-black/55 transition-opacity"></div>
   </div>
 
-  <!-- 토스트 알림 (alert 대체) -->
+  <!-- 토스트 알림 -->
   <div id="toast" class="fixed top-4 right-4 z-[90] hidden transition-all duration-300 opacity-0 translate-y-[-8px]">
     <div id="toastBox" class="px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl backdrop-blur-md"></div>
+  </div>
+
+  <!-- 내 턴 도달 시 짧은 상단 중앙 알림 -->
+  <div id="turnNoticePopup" class="fixed top-5 left-1/2 -translate-x-1/2 z-[95] hidden pointer-events-none transition-all duration-300 opacity-0 -translate-y-3">
+    <div id="turnNoticeBox" class="px-5 py-2.5 rounded-2xl bg-slate-900 border-2 border-cyan-400 shadow-2xl backdrop-blur-md flex items-center gap-2.5">
+      <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+      <span id="turnNoticeText" class="text-xs sm:text-sm font-extrabold text-white tracking-tight">내 차례입니다!</span>
+    </div>
   </div>
 
   <!-- 1. 시작(홈) 화면 -->
@@ -220,7 +231,7 @@
       <div class="pt-3 border-t border-slate-800 grid grid-cols-2 gap-2">
         <button id="startOpenRepoBtn" type="button"
           class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300 transition">
-          캐릭터 저장소
+          내 캐릭터 저장소
         </button>
         <button id="startOpenBossRepoBtn" type="button"
           class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-purple-300 transition">
@@ -297,7 +308,7 @@
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
         <button id="openBgModalBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-300">배경 사진</button>
-        <button id="openRepoBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300">캐릭터 저장소</button>
+        <button id="openRepoBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300">내 캐릭터 저장소</button>
         <button id="openBossRepoBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-purple-300">보스 저장소</button>
         <button id="switchModeBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">모드 전환</button>
         <button id="goHomeBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">홈으로</button>
@@ -397,7 +408,7 @@
       </div>
     </section>
 
-    <!-- 상단 배너형 배경 사진 섹션 (표시 모드가 배너 또는 둘 다일 때 표시) -->
+    <!-- 상단 배너형 배경 사진 섹션 -->
     <section id="sceneBgSection" class="hidden bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
       <div class="relative w-full flex items-center justify-center bg-slate-950/60">
         <img id="sceneBgImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="전투 배경 배너" class="w-full h-auto max-h-[26rem] object-contain block" />
@@ -412,8 +423,9 @@
           <span class="text-[11px] text-slate-400">주사위를 굴린 뒤 직접 [턴 종료]를 눌러 차례를 넘기세요.</span>
         </div>
         <div class="flex items-center gap-1.5">
+          <button id="toggleTurnSoundBtn" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-[11px] font-bold transition">턴 알림음 ON</button>
           <button id="resetTurnBtn" type="button" class="gm-only hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-bold">1턴으로</button>
-          <button id="manualEndTurnBtn" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold shadow transition">
+          <button id="manualEndTurnBtn" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold shadow transition disabled:opacity-40 disabled:cursor-not-allowed">
             턴 종료 (다음 차례)
           </button>
         </div>
@@ -423,9 +435,15 @@
 
     <!-- 플레이어 체력 바 -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-extrabold text-rose-300">플레이어 체력</span>
-        <button id="resetPartyHpBtn" type="button" class="gm-only hidden px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold">전체 체력 초기화</button>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold text-rose-300">플레이어 체력</span>
+          <span class="text-[11px] text-slate-400">HP 0 시 행동불가(자동 턴 넘김) · 부활 및 전체 초기화는 GM 전용</span>
+        </div>
+        <div class="gm-only hidden flex flex-wrap items-center gap-1.5">
+          <button id="reviveAllBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-[11px] font-bold">[GM] 행동불가 전원 부활</button>
+          <button id="resetPartyHpBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold">[GM] 전체 체력 초기화</button>
+        </div>
       </div>
       <div id="partyHpBarList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
     </section>
@@ -433,13 +451,19 @@
     <!-- 메인 2단 그리드: 좌측 스텟 주사위 & 계산기 / 우측 메모장 & 로그 & 채팅 -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
 
-      <!-- 좌측: 캐릭터 선택 / 스텟 선택 / 주사위 / 전투 계산기 -->
+      <!-- 좌측: 내 캐릭터 선택 / 스텟 선택 / 주사위 / 전투 계산기 -->
       <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+
+        <!-- 현재 턴 행동 가능 여부 및 행동불가 안내 배너 -->
+        <div id="turnActionLockBanner" class="rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-300">
+          <span id="turnActionLockText">현재 차례 정보를 확인하는 중입니다.</span>
+          <button id="turnQuickSelectCharBtn" type="button" class="hidden px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-extrabold">현재 턴 캐릭터 선택</button>
+        </div>
 
         <!-- 1. 캐릭터 선택 -->
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
-            <label for="charSelect" class="text-xs font-bold text-slate-300">1. 캐릭터 선택</label>
+            <label for="charSelect" class="text-xs font-bold text-slate-300">1. 내 캐릭터 선택</label>
             <button id="quickAddCharBtn" type="button" class="text-[11px] font-bold text-cyan-300 hover:underline">+ 캐릭터 만들기</button>
           </div>
           <select id="charSelect" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2.5 text-sm font-bold text-white outline-none"></select>
@@ -477,10 +501,10 @@
 
           <div class="flex flex-col sm:flex-row gap-2">
             <input id="manualDiceInput" type="number" placeholder="GM 눈금 지정 (선택)" class="hidden gm-only sm:w-40 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs font-mono text-white outline-none" />
-            <button id="rollBtn" type="button" class="flex-1 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-sm shadow-lg transition">
+            <button id="rollBtn" type="button" class="flex-1 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-sm shadow-lg transition disabled:opacity-40 disabled:cursor-not-allowed">
               스텟 주사위 굴리기
             </button>
-            <button id="subEndTurnBtn" type="button" class="sm:w-32 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-extrabold text-xs transition">
+            <button id="subEndTurnBtn" type="button" class="sm:w-32 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-extrabold text-xs transition disabled:opacity-40 disabled:cursor-not-allowed">
               턴 종료
             </button>
           </div>
@@ -553,15 +577,15 @@
           <!-- 계산 결과 보스 / 로그 즉시 반영 -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
             <button id="calcApplyBossDmgBtn" type="button"
-              class="py-2 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-extrabold text-rose-200 transition">
+              class="py-2 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-extrabold text-rose-200 transition disabled:opacity-40 disabled:cursor-not-allowed">
               보스 피해 적용 (-HP)
             </button>
             <button id="calcApplyBossHealBtn" type="button"
-              class="py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-extrabold text-emerald-200 transition">
+              class="py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-extrabold text-emerald-200 transition disabled:opacity-40 disabled:cursor-not-allowed">
               보스 회복 적용 (+HP)
             </button>
             <button id="calcSendLogBtn" type="button"
-              class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-cyan-200 transition">
+              class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-cyan-200 transition disabled:opacity-40 disabled:cursor-not-allowed">
               계산 결과 로그 전송
             </button>
           </div>
@@ -570,8 +594,8 @@
           <div class="flex flex-wrap items-center gap-2 bg-slate-950/70 border border-slate-800 rounded-xl p-2.5">
             <span class="text-[11px] font-bold text-slate-400">캐릭터 체력 반영:</span>
             <select id="calcTargetCharSelect" class="flex-1 min-w-[130px] bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none"></select>
-            <button id="calcApplyCharDmgBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-bold text-rose-300">피해(-)</button>
-            <button id="calcApplyCharHealBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-bold text-emerald-300">회복(+)</button>
+            <button id="calcApplyCharDmgBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-bold text-rose-300 disabled:opacity-40 disabled:cursor-not-allowed">피해(-)</button>
+            <button id="calcApplyCharHealBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-bold text-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed">회복(+)</button>
           </div>
         </div>
       </div>
@@ -589,7 +613,7 @@
             <span id="memoSaveStatus" class="text-[10px] font-mono text-slate-400">자동 저장</span>
           </div>
 
-          <!-- 메모장 탭 (캐릭터별 스킬장 / 방 공유 메모 / 개인 메모) -->
+          <!-- 메모장 탭 -->
           <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px] font-bold">
             <button id="memoTabCharBtn" type="button" class="py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 transition">
               캐릭터 스킬
@@ -655,7 +679,7 @@
     <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4 shadow-2xl">
       <div>
         <h3 class="text-base font-extrabold text-white">어떤 캐릭터로 플레이하시겠어요?</h3>
-        <p class="text-xs text-slate-400 mt-0.5">아래에서 캐릭터를 선택하거나 새로 만들어 주세요.</p>
+        <p class="text-xs text-slate-400 mt-0.5">내가 만든 캐릭터만 표시되며 본인만 선택해 플레이할 수 있습니다.</p>
       </div>
       <div id="charSelectModalList" class="space-y-2 max-h-60 overflow-y-auto"></div>
       <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
@@ -717,11 +741,14 @@
     </div>
   </div>
 
-  <!-- 캐릭터 저장소 모달 (프로필 + 이름 + 최대 HP + 스텟 + 메모 연동) -->
+  <!-- 내 캐릭터 저장소 모달 (본인 캐릭터 전용) -->
   <div id="repoModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3 sm:p-5">
     <div class="w-full max-w-3xl max-h-[92vh] flex flex-col bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
       <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-        <h2 class="text-base font-extrabold text-white">캐릭터 저장소</h2>
+        <div>
+          <h2 class="text-base font-extrabold text-white">내 캐릭터 저장소</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">자신이 만든 캐릭터만 보이며 다른 플레이어가 사용하거나 수정할 수 없습니다.</p>
+        </div>
         <button id="closeRepoBtn" type="button" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1">닫기</button>
       </div>
 
@@ -734,7 +761,6 @@
 
         <!-- 우측: 캐릭터 편집기 -->
         <div id="repoEditor" class="md:col-span-8 space-y-4">
-          <!-- 프로필 이미지 & 기본 정보 -->
           <div class="flex flex-wrap items-center gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
             <img id="editCharAvatarPreview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="프로필" class="w-14 h-14 rounded-full object-cover border border-slate-700 shrink-0" />
             <div class="flex-1 min-w-[160px] space-y-1.5">
@@ -753,7 +779,7 @@
                 </label>
                 <button id="editCharAvatarClear" type="button" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] text-rose-300">제거</button>
               </div>
-              <div id="avatarLockMsg" class="hidden text-[10px] text-amber-300">※ 캐릭터 이미지는 소유자 또는 GM만 변경할 수 있습니다.</div>
+              <div id="avatarLockMsg" class="hidden text-[10px] text-amber-300">※ 캐릭터 이미지는 소유자만 변경할 수 있습니다.</div>
             </div>
           </div>
 
@@ -772,7 +798,7 @@
             <div id="editStatsList" class="space-y-1.5"></div>
           </div>
 
-          <!-- 캐릭터 스킬 / 메모 (인게임 메모장과 연동) -->
+          <!-- 캐릭터 스킬 / 메모 -->
           <div class="space-y-1.5 pt-2 border-t border-slate-800">
             <div class="flex items-center justify-between">
               <label for="editCharMemo" class="text-xs font-bold text-amber-300">스킬 & 캐릭터 메모</label>
@@ -792,7 +818,7 @@
     </div>
   </div>
 
-  <!-- 보스 저장소 모달 (보스 프로필 + 이름 + 최대 HP + 보스 스텟 전용) -->
+  <!-- 보스 저장소 모달 -->
   <div id="bossRepoModal" class="fixed inset-0 z-[68] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3 sm:p-5">
     <div class="w-full max-w-3xl max-h-[90vh] flex flex-col bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
       <div class="p-4 border-b border-slate-800 flex items-center justify-between">
@@ -801,13 +827,11 @@
       </div>
 
       <div class="flex-1 overflow-y-auto p-4 grid grid-cols-1 md:grid-cols-12 gap-4">
-        <!-- 좌측: 보스 목록 -->
         <div class="md:col-span-4 space-y-2">
           <button id="newBossRepoBtn" type="button" class="w-full py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/40 text-purple-200 text-xs font-bold">+ 새 보스</button>
           <div id="bossRepoList" class="space-y-1.5 max-h-80 overflow-y-auto"></div>
         </div>
 
-        <!-- 우측: 보스 편집기 -->
         <div id="bossRepoEditor" class="md:col-span-8 space-y-4">
           <div class="flex flex-wrap items-center gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
             <img id="editBossAvatarPreview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="보스 이미지" class="w-14 h-14 rounded-xl object-cover border border-slate-700 shrink-0" />
@@ -922,12 +946,9 @@
               await signInAnonymously(auth);
             }
             window.__TRPG_CLOUD__.user = auth.currentUser;
-          } catch (authErr) {
-            // 익명 로그인이 비활성화되었거나 허용 도메인 외 미리보기일 경우 조용히 통과 후 Firestore 접근 가능 여부 확인
-          }
+          } catch (authErr) {}
         }
 
-        // Firestore 읽기 권한 사전 확인 (권한이 없는 미리보기 샌드박스에서 리스너 예외가 발생하는 것을 방지)
         const probeRef = doc(db, 'artifacts', appId, 'public', 'data', 'trpg_rooms', 'ROOM-01');
         await getDoc(probeRef);
 
@@ -949,7 +970,6 @@
       const $ = (id) => document.getElementById(id);
       const EMPTY_IMG = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
-      // 외부 이미지 서버(placehold.co)에 의존하지 않는 내장 SVG 아바타 생성기
       function makeAvatarSvg(label, bg = '#1e293b', fg = '#94a3b8') {
         const text = String(label || '?').trim().slice(0, 4) || '?';
         const fontSize = text.length > 2 ? 18 : 24;
@@ -957,7 +977,6 @@
         return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
       }
 
-      // 샌드박스 iframe 등 localStorage 차단 환경에서도 오류 없이 동작하는 안전 저장소 래퍼
       const memoryStore = new Map();
       function safeGetItem(key) {
         try {
@@ -979,12 +998,13 @@
       const CHARS_PREFIX = 'trpg_clean_chars_v1_';
       const ROOM_LIST_KEY = 'trpg_clean_room_list_v1';
       const BOSS_REPO_KEY = 'trpg_clean_boss_repo_v1';
+      const MY_CHARS_REPO_KEY = 'trpg_clean_my_chars_v1';
+      const TURN_SOUND_KEY = 'trpg_clean_turn_sound_v1';
       const PERSONAL_MEMO_KEY = 'trpg_clean_personal_memo_v1';
       const USER_ID_KEY = 'trpg_online_uid_v2';
       const UI_ICONS_KEY = 'trpg_online_ui_icons_v1';
       const THEME_KEY = 'trpg_online_theme_v1';
 
-      // 8종 테마 적용
       function applyTheme(themeId) {
         const valid = ['white-blue', 'white-red', 'white-green', 'white-black', 'black-blue', 'black-red', 'black-green', 'black-white'];
         const chosen = valid.includes(themeId) ? themeId : 'black-blue';
@@ -995,11 +1015,103 @@
         });
       }
 
-      // 고유 사용자 식별자
+      // 기기/브라우저별 고정 소유자 식별자 (다른 플레이어와 캐릭터가 공유되지 않도록 분리)
       let userId = safeGetItem(USER_ID_KEY);
       if (!userId) {
-        userId = 'u_' + Math.random().toString(36).slice(2, 10);
+        userId = 'u_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
         safeSetItem(USER_ID_KEY, userId);
+      }
+      const localUserId = userId;
+      let cloudUserId = '';
+
+      function isMyChar(ch) {
+        if (!ch || !ch.ownerId) return false;
+        const cUid = cloudUserId || (window.__TRPG_CLOUD__ && window.__TRPG_CLOUD__.user && window.__TRPG_CLOUD__.user.uid) || '';
+        if (ch.ownerId === localUserId || ch.ownerLocalId === localUserId) return true;
+        if (cUid && (ch.ownerId === cUid || ch.ownerCloudId === cUid)) return true;
+        return false;
+      }
+
+      let myPersonalRepo = [];
+      try {
+        const savedMyChars = JSON.parse(safeGetItem(MY_CHARS_REPO_KEY) || '[]');
+        if (Array.isArray(savedMyChars)) myPersonalRepo = savedMyChars;
+      } catch (e) {}
+
+      function saveMyPersonalRepo() {
+        safeSetItem(MY_CHARS_REPO_KEY, JSON.stringify(myPersonalRepo));
+      }
+
+      function syncCharToPersonalRepo(ch) {
+        if (!ch || !isMyChar(ch)) return;
+        const copy = JSON.parse(JSON.stringify(ch));
+        const idx = myPersonalRepo.findIndex((x) => x.id === copy.id);
+        if (idx === -1) myPersonalRepo.push(copy);
+        else myPersonalRepo[idx] = copy;
+        saveMyPersonalRepo();
+      }
+
+      // 내 턴 알림 설정 및 효과음/배너 알림
+      let turnSoundEnabled = safeGetItem(TURN_SOUND_KEY) !== 'off';
+      let lastNotifiedTurnSig = '';
+      let turnNoticeTimer = null;
+      let audioCtx = null;
+
+      function playTurnChime() {
+        if (!turnSoundEnabled) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const notes = [587.33, 880];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.085);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.085);
+            gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.085 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.085 + 0.14);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.085);
+            osc.stop(now + idx * 0.085 + 0.15);
+          });
+        } catch (e) {}
+      }
+
+      function showTurnNotice(actorName, isBossTurn = false) {
+        const popup = $('turnNoticePopup');
+        const box = $('turnNoticeBox');
+        const text = $('turnNoticeText');
+        if (!popup || !box || !text) return;
+        text.textContent = isBossTurn
+          ? `보스 차례입니다 — ${actorName}`
+          : `내 차례입니다 — ${actorName}의 턴!`;
+        box.className = isBossTurn
+          ? 'px-5 py-2.5 rounded-2xl bg-slate-900 border-2 border-purple-400 shadow-2xl backdrop-blur-md flex items-center gap-2.5'
+          : 'px-5 py-2.5 rounded-2xl bg-slate-900 border-2 border-cyan-400 shadow-2xl backdrop-blur-md flex items-center gap-2.5';
+        popup.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          popup.classList.remove('opacity-0', '-translate-y-3');
+        });
+        playTurnChime();
+        clearTimeout(turnNoticeTimer);
+        turnNoticeTimer = setTimeout(() => {
+          popup.classList.add('opacity-0', '-translate-y-3');
+          setTimeout(() => popup.classList.add('hidden'), 280);
+        }, 2300);
+      }
+
+      function renderTurnSoundBtn() {
+        const btn = $('toggleTurnSoundBtn');
+        if (!btn) return;
+        btn.textContent = turnSoundEnabled ? '턴 알림음 ON' : '턴 알림음 OFF';
+        btn.className = turnSoundEnabled
+          ? 'px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-[11px] font-bold transition'
+          : 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-400 text-[11px] font-bold transition';
       }
 
       // 시작 화면 커스텀 아이콘
@@ -1044,20 +1156,16 @@
 
       let roomCode = roomList[0] ? roomList[0].id : 'ROOM-01';
       let mode = null; // 'player' | 'gm'
-      let activeCharId = null; // 캐릭터 ID 또는 'BOSS'
-      let activeStatId = null; // 스텟 ID 또는 'RAW' (순수 주사위)
+      let activeCharId = null; // 내 캐릭터 ID 또는 'BOSS'
+      let activeStatId = null; // 스텟 ID 또는 'RAW'
       let editingChar = null;
       let bossRepo = [];
       let editingBoss = null;
       let toastTimer = null;
 
-      // 최근 주사위 결과 (계산기 빠른 삽입용)
       let lastRollState = { statVal: 0, diceVal: 0, diffVal: 0 };
-
-      // GM 보스 공격 범위 상태 ('random': 랜덤 1명 | 'all': 전체 공격)
       let bossAtkTargetMode = 'random';
 
-      // 스킬 & 전투 메모장 상태 ('char': 캐릭터 스킬 | 'room': 방 공유 메모 | 'personal': 개인 메모)
       let activeMemoTab = 'char';
       let lastRenderedMemoKey = '';
       let lastClearedMemoBackup = null;
@@ -1083,7 +1191,7 @@
             ]
           },
           sceneBg: '',
-          bgMode: 'fullscreen', // 'fullscreen' | 'banner' | 'both'
+          bgMode: 'fullscreen',
           bgDim: 55,
           sharedMemo: '',
           turnIndex: 0,
@@ -1176,7 +1284,7 @@
       function subscribeGlobalCloud() {
         const c = window.__TRPG_CLOUD__;
         if (!c || !c.ready || !c.db) return;
-        if (c.user && c.user.uid) userId = c.user.uid;
+        if (c.user && c.user.uid) cloudUserId = c.user.uid;
         $('startCloudStatus').textContent = '실시간 서버 연결됨 — 방을 만들거나 선택해 입장하세요.';
 
         if (!unsubRoomList) {
@@ -1238,7 +1346,7 @@
           return;
         }
         updateSyncBadge('live');
-        if (c.user && c.user.uid) userId = c.user.uid;
+        if (c.user && c.user.uid) cloudUserId = c.user.uid;
 
         const roomRef = c.doc(c.db, 'artifacts', c.appId, 'public', 'data', 'trpg_rooms', roomCode);
         const charsRef = c.doc(c.db, 'artifacts', c.appId, 'public', 'data', 'trpg_chars', roomCode);
@@ -1277,6 +1385,7 @@
               const parsed = JSON.parse(raw);
               characters = Array.isArray(parsed) ? parsed : [];
               normalizeCharacters();
+              characters.filter(isMyChar).forEach(syncCharToPersonalRepo);
               safeSetItem(CHARS_PREFIX + roomCode, JSON.stringify(characters));
               if (mode) renderAll();
               if (!$('repoModal').classList.contains('hidden')) renderRepoList();
@@ -1360,6 +1469,7 @@
           characters = c ? JSON.parse(c) : [];
           if (!Array.isArray(characters)) characters = [];
           normalizeCharacters();
+          characters.filter(isMyChar).forEach(syncCharToPersonalRepo);
         } catch (e) {
           roomData = defaultRoomData();
           characters = [];
@@ -1391,7 +1501,6 @@
         return new Date().toLocaleTimeString('ko-KR', { hour12: false, hour: '2-digit', minute: '2-digit' });
       }
 
-      // 이미지 로드 실패 시 빈 에러 이벤트가 전파되지 않도록 안전하게 설정
       function setSafeImgSrc(imgEl, url, fallbackUrl) {
         if (!imgEl) return;
         const safeFallback = fallbackUrl || EMPTY_IMG;
@@ -1402,7 +1511,6 @@
         imgEl.src = (url && String(url).trim()) ? String(url).trim() : safeFallback;
       }
 
-      // Firestore 1MB 제한을 초과하지 않도록 이미지 자동 리사이즈 & 용량 최적화
       function compressImage(file, maxW = 1280, cb) {
         const reader = new FileReader();
         reader.onload = () => {
@@ -1495,7 +1603,14 @@
         mode = selectedMode;
         activeCharId = null;
         activeStatId = null;
+        lastNotifiedTurnSig = '';
         loadLocal();
+        if (mode === 'player') {
+          const myRoomChars = characters.filter(isMyChar);
+          if (myRoomChars.length === 1) {
+            activeCharId = myRoomChars[0].id;
+          }
+        }
         $('startupScreen').classList.add('hidden');
         $('appShell').classList.remove('hidden');
         applyModeUI();
@@ -1510,7 +1625,6 @@
         const bgDim = Math.max(10, Math.min(90, Number(roomData.bgDim) || 55));
         const inRoom = Boolean(mode) && !$('appShell').classList.contains('hidden');
 
-        // 1. 전체 화면 배경 레이어
         const wallLayer = $('customBgLayer');
         const wallImg = $('customBgImg');
         const wallDim = $('customBgDim');
@@ -1527,7 +1641,6 @@
           document.body.classList.remove('has-wall-bg');
         }
 
-        // 2. 상단 배너 액자
         const bannerSec = $('sceneBgSection');
         const bannerImg = $('sceneBgImg');
         const showBanner = inRoom && Boolean(bgUrl) && (bgMode === 'banner' || bgMode === 'both');
@@ -1613,23 +1726,272 @@
         return st ? Number(st.value) || 0 : 0;
       }
 
+      function isCharIncapacitated(c) {
+        if (!c) return true;
+        const maxHp = Math.max(1, Number(c.maxHp) || 100);
+        const curHp = Math.max(0, Math.min(maxHp, Number(c.curHp ?? maxHp)));
+        return curHp <= 0;
+      }
+
       function getSortedTurnList() {
-        const list = characters.map((c) => ({
-          id: c.id,
-          name: c.name,
-          agi: getEntityAgility(c.stats),
-          isBoss: false
-        }));
+        const list = characters.map((c) => {
+          const maxHp = Math.max(1, Number(c.maxHp) || 100);
+          const curHp = Math.max(0, Math.min(maxHp, Number(c.curHp ?? maxHp)));
+          return {
+            id: c.id,
+            name: c.name,
+            agi: getEntityAgility(c.stats),
+            curHp,
+            maxHp,
+            isDead: curHp <= 0,
+            isBoss: false,
+            isMine: isMyChar(c)
+          };
+        });
         if (roomData.boss.name && roomData.boss.name.trim()) {
           list.push({
             id: 'BOSS',
             name: roomData.boss.name,
             agi: getEntityAgility(roomData.boss.stats),
-            isBoss: true
+            curHp: Math.max(0, Number(roomData.boss.curHp) || 0),
+            maxHp: Math.max(0, Number(roomData.boss.maxHp) || 0),
+            isDead: false,
+            isBoss: true,
+            isMine: mode === 'gm'
           });
         }
         list.sort((a, b) => b.agi - a.agi);
         return list;
+      }
+
+      // 현재 턴의 캐릭터가 HP 0(행동불가)이 되면 다음 행동 가능한 차례로 자동 이동
+      let autoSkipPending = false;
+      function autoSkipIncapacitatedTurn(reasonNote = '') {
+        const list = getSortedTurnList();
+        if (!list.length) return false;
+        const hasCapable = list.some((a) => !a.isDead);
+        if (!hasCapable) return false;
+
+        let curTurnNum = Number(roomData.turnIndex) || 0;
+        const curActor = list[curTurnNum % list.length];
+        if (!curActor || !curActor.isDead) return false;
+
+        const skippedNames = [];
+        let steps = 0;
+        while (steps < list.length && list[curTurnNum % list.length].isDead) {
+          skippedNames.push(list[curTurnNum % list.length].name);
+          curTurnNum += 1;
+          steps += 1;
+        }
+        roomData.turnIndex = curTurnNum;
+        const nextActor = list[curTurnNum % list.length];
+        roomData.logs.unshift({
+          cancelled: true,
+          title: `[행동불가 자동 넘김] ${skippedNames.join(', ')} (HP 0) → 다음 차례: ${nextActor.name}`,
+          formula: reasonNote || 'HP가 0이 되어 행동불가 상태이므로 자동으로 턴이 넘어갔습니다.',
+          time: formatTime()
+        });
+        return true;
+      }
+
+      // 현재 플레이어의 턴 권한 및 행동 가능 상태 판별
+      function getTurnPermissionState() {
+        const list = getSortedTurnList();
+        const curActor = list.length ? list[(Number(roomData.turnIndex) || 0) % list.length] : null;
+        const selectedMyChar = (activeCharId && activeCharId !== 'BOSS')
+          ? (characters.find((c) => c.id === activeCharId && isMyChar(c)) || null)
+          : null;
+
+        if (mode === 'gm') {
+          return {
+            canAct: true,
+            canEndTurn: list.some((a) => !a.isDead),
+            curActor,
+            selectedMyChar,
+            needsSelectChar: false,
+            tone: 'gm',
+            bannerText: curActor
+              ? `[GM 모드] 현재 턴: ${curActor.isBoss ? '[BOSS] ' : ''}${curActor.name}${curActor.isDead ? ' (행동불가)' : ''} — 모든 판정·부활·체력 제어 가능`
+              : '[GM 모드] 모든 주사위, 데미지, 부활 기능을 제어할 수 있습니다.',
+            reason: ''
+          };
+        }
+
+        if (!list.length || !curActor) {
+          return {
+            canAct: false,
+            canEndTurn: false,
+            curActor: null,
+            selectedMyChar,
+            needsSelectChar: false,
+            tone: 'idle',
+            bannerText: '전투 순서에 등록된 캐릭터가 없습니다. 내 캐릭터를 만들어 참가하세요.',
+            reason: '전투 순서에 등록된 캐릭터가 없습니다.'
+          };
+        }
+
+        if (!list.some((a) => !a.isDead)) {
+          return {
+            canAct: false,
+            canEndTurn: false,
+            curActor,
+            selectedMyChar,
+            needsSelectChar: false,
+            tone: 'dead',
+            bannerText: '모든 캐릭터가 행동불가(HP 0) 상태입니다 — GM의 부활을 기다리세요.',
+            reason: '행동불가(HP 0) 상태에서는 행동할 수 없습니다. GM만 부활시킬 수 있습니다.'
+          };
+        }
+
+        if (curActor.isBoss) {
+          const deadSuffix = (selectedMyChar && isCharIncapacitated(selectedMyChar))
+            ? ` · 내 캐릭터 [${selectedMyChar.name}] 행동불가(GM 부활 대기)`
+            : '';
+          return {
+            canAct: false,
+            canEndTurn: false,
+            curActor,
+            selectedMyChar,
+            needsSelectChar: false,
+            tone: (selectedMyChar && isCharIncapacitated(selectedMyChar)) ? 'dead' : 'locked',
+            bannerText: `현재 [BOSS] ${curActor.name}의 턴입니다 — 다른 턴에는 주사위 굴림과 데미지 적용이 잠깁니다.${deadSuffix}`,
+            reason: `현재는 [BOSS] ${curActor.name}의 턴입니다. 자신의 턴에만 주사위를 굴리고 데미지를 넣을 수 있습니다.`
+          };
+        }
+
+        if (!curActor.isMine) {
+          const deadSuffix = (selectedMyChar && isCharIncapacitated(selectedMyChar))
+            ? ` · 내 캐릭터 [${selectedMyChar.name}] 행동불가(GM 부활 대기)`
+            : '';
+          return {
+            canAct: false,
+            canEndTurn: false,
+            curActor,
+            selectedMyChar,
+            needsSelectChar: false,
+            tone: (selectedMyChar && isCharIncapacitated(selectedMyChar)) ? 'dead' : 'locked',
+            bannerText: `현재 [${curActor.name}]의 턴입니다 — 다른 사람의 턴에는 주사위를 굴리거나 데미지를 넣을 수 없습니다.${deadSuffix}`,
+            reason: `현재는 [${curActor.name}]의 턴입니다. 다른 사람의 턴에는 주사위를 굴리거나 데미지를 넣을 수 없습니다.`
+          };
+        }
+
+        if (curActor.isDead) {
+          return {
+            canAct: false,
+            canEndTurn: false,
+            curActor,
+            selectedMyChar,
+            needsSelectChar: false,
+            tone: 'dead',
+            bannerText: `[${curActor.name}] 행동불가(HP 0) — 행동할 수 없으며 GM만 부활시킬 수 있습니다.`,
+            reason: `[${curActor.name}] 캐릭터가 행동불가(HP 0) 상태입니다.`
+          };
+        }
+
+        if (activeCharId !== curActor.id) {
+          return {
+            canAct: false,
+            canEndTurn: true,
+            curActor,
+            selectedMyChar,
+            needsSelectChar: true,
+            tone: 'select',
+            bannerText: `내 캐릭터 [${curActor.name}]의 차례입니다! 행동하려면 [${curActor.name}] 캐릭터를 선택하세요.`,
+            reason: `현재 차례인 내 캐릭터 [${curActor.name}]을(를) 먼저 선택해 주세요.`
+          };
+        }
+
+        return {
+          canAct: true,
+          canEndTurn: true,
+          curActor,
+          selectedMyChar,
+          needsSelectChar: false,
+          tone: 'myturn',
+          bannerText: `내 차례입니다 ([${curActor.name}]) — 주사위 굴림과 데미지 적용 후 [턴 종료]를 눌러주세요.`,
+          reason: ''
+        };
+      }
+
+      function renderActionLockState() {
+        const perm = getTurnPermissionState();
+        const banner = $('turnActionLockBanner');
+        const textEl = $('turnActionLockText');
+        const quickBtn = $('turnQuickSelectCharBtn');
+
+        if (banner && textEl && quickBtn) {
+          textEl.textContent = perm.bannerText;
+          const toneClasses = {
+            gm: 'rounded-xl border border-purple-500/40 bg-purple-950/25 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-purple-200',
+            myturn: 'rounded-xl border border-emerald-500/50 bg-emerald-950/30 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-emerald-200',
+            select: 'rounded-xl border border-cyan-400/60 bg-cyan-950/30 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-cyan-200',
+            dead: 'rounded-xl border border-rose-500/50 bg-rose-950/30 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-rose-200',
+            locked: 'rounded-xl border border-amber-500/40 bg-amber-950/20 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-amber-200',
+            idle: 'rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-400'
+          };
+          banner.className = toneClasses[perm.tone] || toneClasses.idle;
+          quickBtn.classList.toggle('hidden', !perm.needsSelectChar);
+          if (perm.needsSelectChar && perm.curActor) {
+            quickBtn.textContent = `${perm.curActor.name} 바로 선택`;
+            quickBtn.onclick = () => {
+              activeCharId = perm.curActor.id;
+              activeStatId = null;
+              renderAll();
+            };
+          }
+        }
+
+        const lockTargets = [
+          'rollBtn',
+          'calcApplyBossDmgBtn',
+          'calcApplyBossHealBtn',
+          'calcApplyCharDmgBtn',
+          'calcApplyCharHealBtn',
+          'calcSendLogBtn'
+        ];
+        lockTargets.forEach((id) => {
+          const el = $(id);
+          if (el) el.disabled = !perm.canAct;
+        });
+
+        const rollBtn = $('rollBtn');
+        if (rollBtn) {
+          if (perm.canAct) {
+            rollBtn.textContent = '스텟 주사위 굴리기';
+          } else if (perm.tone === 'dead') {
+            rollBtn.textContent = '행동불가 (주사위 잠김)';
+          } else if (perm.needsSelectChar && perm.curActor) {
+            rollBtn.textContent = `[${perm.curActor.name}] 선택 후 굴리기 가능`;
+          } else if (perm.curActor) {
+            rollBtn.textContent = `대기 중 (${perm.curActor.name}의 턴)`;
+          } else {
+            rollBtn.textContent = '스텟 주사위 굴리기 (대기)';
+          }
+        }
+
+        if ($('manualEndTurnBtn')) $('manualEndTurnBtn').disabled = !perm.canEndTurn;
+        if ($('subEndTurnBtn')) $('subEndTurnBtn').disabled = !perm.canEndTurn;
+      }
+
+      function checkTurnNotification(list, curIdx) {
+        if (!mode || $('appShell').classList.contains('hidden') || !list.length) return;
+        const curActor = list[curIdx];
+        if (!curActor || curActor.isDead) return;
+        const sig = `${roomCode}:${roomData.turnIndex}:${curActor.id}`;
+        if (sig === lastNotifiedTurnSig) return;
+        lastNotifiedTurnSig = sig;
+
+        if (mode === 'gm') {
+          if (curActor.isBoss) {
+            showTurnNotice(curActor.name, true);
+          } else if (activeCharId && curActor.id === activeCharId && curActor.isMine) {
+            showTurnNotice(curActor.name, false);
+          }
+        } else if (mode === 'player') {
+          if (!curActor.isBoss && curActor.isMine) {
+            showTurnNotice(curActor.name, false);
+          }
+        }
       }
 
       function renderTurnOrder() {
@@ -1637,38 +1999,89 @@
         const list = getSortedTurnList();
         if (!list.length) {
           wrap.innerHTML = `<div class="text-xs text-slate-500 py-1">등록된 캐릭터나 보스가 없습니다.</div>`;
+          renderActionLockState();
           return;
         }
-        const curIdx = roomData.turnIndex % list.length;
-        wrap.innerHTML = list.map((item, i) => `
-          <div class="px-3 py-1 rounded-full border text-xs font-bold transition ${
-            i === curIdx
-              ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 shadow-sm'
-              : item.isBoss
-                ? 'bg-purple-500/10 border-purple-500/30 text-purple-300'
-                : 'bg-slate-950 border-slate-800 text-slate-400'
-          }">${i === curIdx ? '[현재 차례] ' : ''}${item.isBoss ? '[BOSS] ' : ''}${item.name} (${item.agi})</div>
-        `).join('');
+        const curIdx = (Number(roomData.turnIndex) || 0) % list.length;
+        const curActor = list[curIdx];
+
+        // 현재 차례가 이미 행동불가(HP 0)이고 행동 가능한 다른 대상이 있으면 권한 클라이언트에서 즉시 자동 턴 넘김
+        if (curActor && curActor.isDead && list.some((a) => !a.isDead) && (mode === 'gm' || curActor.isMine) && !autoSkipPending) {
+          autoSkipPending = true;
+          setTimeout(() => {
+            autoSkipPending = false;
+            if (autoSkipIncapacitatedTurn()) {
+              saveRoomOnly();
+              renderAll();
+            }
+          }, 60);
+        }
+
+        wrap.innerHTML = list.map((item, i) => {
+          const isCur = i === curIdx && !item.isDead;
+          const prefix = isCur ? (item.isMine ? '[내 차례] ' : '[현재 차례] ') : '';
+          const mineTag = (!item.isBoss && item.isMine && !isCur) ? ' · 나' : '';
+          if (item.isDead) {
+            return `
+              <div class="px-3 py-1 rounded-full border border-rose-500/35 bg-rose-950/25 text-xs font-bold text-rose-300/80 transition">
+                <span class="line-through opacity-75">${item.name} (${item.agi})</span>
+                <span class="ml-1 text-[10px] font-extrabold text-rose-400">[행동불가]</span>${mineTag}
+              </div>
+            `;
+          }
+          return `
+            <div class="px-3 py-1 rounded-full border text-xs font-bold transition ${
+              isCur
+                ? (item.isMine
+                    ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow-sm ring-1 ring-emerald-400/50'
+                    : 'bg-cyan-500/20 border-cyan-400 text-cyan-200 shadow-sm')
+                : item.isBoss
+                  ? 'bg-purple-500/10 border-purple-500/30 text-purple-300'
+                  : item.isMine
+                    ? 'bg-slate-900 border-cyan-500/40 text-cyan-200'
+                    : 'bg-slate-950 border-slate-800 text-slate-400'
+            }">${prefix}${item.isBoss ? '[BOSS] ' : ''}${item.name} (${item.agi})${mineTag}</div>
+          `;
+        }).join('');
+
+        renderActionLockState();
+        checkTurnNotification(list, curIdx);
       }
 
-      // 수동 턴 종료 실행 함수
       function manualEndTurn() {
+        const perm = getTurnPermissionState();
+        if (!perm.canEndTurn) {
+          return toast(perm.reason || '자신의 턴에만 턴을 종료할 수 있습니다.', 'warn');
+        }
         const list = getSortedTurnList();
         if (!list.length) return toast('순서를 진행할 캐릭터나 보스가 없습니다.', 'warn');
-        const prevActor = list[roomData.turnIndex % list.length];
-        roomData.turnIndex = (roomData.turnIndex + 1) % list.length;
-        const nextActor = list[roomData.turnIndex % list.length];
+        if (!list.some((a) => !a.isDead)) {
+          return toast('모든 캐릭터가 행동불가(HP 0) 상태입니다. GM의 부활이 필요합니다.', 'warn');
+        }
+
+        const curTurnNum = Number(roomData.turnIndex) || 0;
+        const prevActor = list[curTurnNum % list.length];
+        let nextTurnNum = curTurnNum + 1;
+        const skippedNames = [];
+        let steps = 0;
+        while (steps < list.length && list[nextTurnNum % list.length].isDead) {
+          skippedNames.push(list[nextTurnNum % list.length].name);
+          nextTurnNum += 1;
+          steps += 1;
+        }
+        roomData.turnIndex = nextTurnNum;
+        const nextActor = list[nextTurnNum % list.length];
 
         const actorLabel = getCurrentSenderName();
+        const skipText = skippedNames.length ? ` (행동불가 건너뜀: ${skippedNames.join(', ')})` : '';
         roomData.logs.unshift({
           cancelled: false,
-          title: `[턴 종료] ${prevActor.name} 차례 종료 → 다음: ${nextActor.name}`,
-          formula: `${actorLabel}님이 수동으로 턴을 넘겼습니다.`,
+          title: `[턴 종료] ${prevActor.name} 차례 종료${skipText} → 다음: ${nextActor.name}`,
+          formula: `${actorLabel}님이 턴을 넘겼습니다.`,
           time: formatTime()
         });
         saveRoomOnly();
-        renderTurnOrder();
-        renderLogs();
+        renderAll();
         toast(`다음 차례: ${nextActor.name}`, 'info');
       }
 
@@ -1678,31 +2091,73 @@
           wrap.innerHTML = `<div class="col-span-full text-xs text-slate-500 py-2">등록된 플레이어 캐릭터가 없습니다.</div>`;
           return;
         }
+        const turnList = getSortedTurnList();
+        const curTurnActor = turnList.length ? turnList[(Number(roomData.turnIndex) || 0) % turnList.length] : null;
+
         wrap.innerHTML = characters.map((c) => {
           const maxHp = Math.max(1, Number(c.maxHp) || 100);
           const curHp = Math.max(0, Math.min(maxHp, Number(c.curHp ?? maxHp)));
+          const isDead = curHp <= 0;
           const pct = Math.round((curHp / maxHp) * 100);
-          const canControl = mode === 'gm' || activeCharId === c.id || !c.ownerId || c.ownerId === userId;
+          const isMine = isMyChar(c);
+          const isThisCharsTurn = Boolean(curTurnActor && !curTurnActor.isBoss && curTurnActor.id === c.id && !isDead);
           const fallbackAvatar = makeAvatarSvg((c.name || '?')[0]);
           const avatarSrc = c.avatar || fallbackAvatar;
-          return `
-            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 space-y-2">
-              <div class="flex items-center justify-between gap-2 text-xs font-bold">
-                <div class="flex items-center gap-2 min-w-0">
-                  <img src="${avatarSrc}" data-fb="${fallbackAvatar}" alt="" class="safe-avatar w-6 h-6 rounded-full object-cover border border-slate-700 shrink-0" />
-                  <span class="text-white truncate">${c.name}</span>
+
+          let controlsHtml = '';
+          if (isDead) {
+            if (mode === 'gm') {
+              controlsHtml = `
+                <div class="flex items-center gap-1 pt-0.5">
+                  <input type="number" min="1" max="${maxHp}" value="${maxHp}" data-revive-amt="${c.id}" class="w-14 bg-slate-900 border border-amber-500/40 rounded px-1.5 py-0.5 text-[11px] font-mono text-amber-200 text-center outline-none" />
+                  <button type="button" data-gm-revive="${c.id}" class="flex-1 py-1 rounded bg-amber-500/25 hover:bg-amber-500/35 border border-amber-500/40 text-amber-200 text-[10px] font-extrabold">[GM] 부활</button>
+                  <button type="button" data-gm-revive-half="${c.id}" class="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 text-[10px] font-bold">50%</button>
                 </div>
-                <span class="font-mono text-rose-300 shrink-0">${curHp} / ${maxHp}</span>
-              </div>
-              <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden">
-                <div class="h-full ${pct <= 25 ? 'bg-rose-500' : pct <= 55 ? 'bg-amber-400' : 'bg-emerald-500'} transition-all" style="width:${pct}%"></div>
-              </div>
-              ${canControl ? `
+              `;
+            } else {
+              controlsHtml = `
+                <div class="text-[10px] font-bold text-rose-300/90 text-center py-1 rounded bg-rose-950/40 border border-rose-500/30">
+                  행동불가 — GM만 부활 가능
+                </div>
+              `;
+            }
+          } else if (mode === 'gm') {
+            controlsHtml = `
               <div class="flex items-center gap-1 pt-0.5">
                 <input type="number" min="1" value="5" data-hp-amt="${c.id}" class="w-14 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-[11px] font-mono text-white text-center outline-none" />
                 <button type="button" data-php="${c.id}" data-sign="-1" class="flex-1 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[10px] font-bold">피해(-)</button>
                 <button type="button" data-php="${c.id}" data-sign="1" class="flex-1 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-[10px] font-bold">회복(+)</button>
-              </div>` : ''}
+              </div>
+            `;
+          } else if (isMine) {
+            const disabledAttr = !isThisCharsTurn ? 'disabled' : '';
+            controlsHtml = `
+              <div class="flex items-center gap-1 pt-0.5">
+                <input type="number" min="1" value="5" ${disabledAttr} data-hp-amt="${c.id}" class="w-14 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-[11px] font-mono text-white text-center outline-none disabled:opacity-40" />
+                <button type="button" ${disabledAttr} data-php="${c.id}" data-sign="-1" class="flex-1 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[10px] font-bold disabled:opacity-40 disabled:cursor-not-allowed">피해(-)</button>
+                <button type="button" ${disabledAttr} data-php="${c.id}" data-sign="1" class="flex-1 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-[10px] font-bold disabled:opacity-40 disabled:cursor-not-allowed">회복(+)</button>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="${isDead ? 'bg-rose-950/20 border-rose-500/50' : ('bg-slate-950/70 ' + (isMine ? 'border-cyan-500/40' : 'border-slate-800'))} border rounded-xl p-2.5 space-y-2 transition">
+              <div class="flex items-center justify-between gap-2 text-xs font-bold">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <img src="${avatarSrc}" data-fb="${fallbackAvatar}" alt="" class="safe-avatar w-6 h-6 rounded-full object-cover border border-slate-700 shrink-0 ${isDead ? 'grayscale opacity-60' : ''}" />
+                  <span class="text-white truncate ${isDead ? 'line-through opacity-75' : ''}">${c.name}</span>
+                  ${isMine ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shrink-0">나</span>` : ''}
+                  ${isDead ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-500/40 font-extrabold shrink-0">행동불가</span>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="font-mono ${isDead ? 'text-rose-400 font-extrabold' : 'text-rose-300'}">${curHp} / ${maxHp}</span>
+                  ${mode === 'gm' ? `<button type="button" data-gm-kick="${c.id}" title="방에서 캐릭터 제외" class="text-slate-500 hover:text-rose-400 text-xs font-bold px-1">×</button>` : ''}
+                </div>
+              </div>
+              <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden">
+                <div class="h-full ${isDead ? 'bg-slate-700' : pct <= 25 ? 'bg-rose-500' : pct <= 55 ? 'bg-amber-400' : 'bg-emerald-500'} transition-all" style="width:${pct}%"></div>
+              </div>
+              ${controlsHtml}
             </div>
           `;
         }).join('');
@@ -1711,27 +2166,98 @@
           img.onerror = () => { img.onerror = null; img.src = img.dataset.fb || EMPTY_IMG; };
         });
 
+        wrap.querySelectorAll('[data-gm-kick]').forEach((btn) => {
+          btn.onclick = () => {
+            if (mode !== 'gm') return;
+            const cid = btn.dataset.gmKick;
+            const target = characters.find((x) => x.id === cid);
+            if (!target) return;
+            characters = characters.filter((x) => x.id !== cid);
+            if (activeCharId === cid) activeCharId = null;
+            autoSkipIncapacitatedTurn();
+            saveBoth();
+            renderAll();
+            toast(`'${target.name}' 캐릭터를 방에서 제외했습니다.`, 'info');
+          };
+        });
+
+        const handleGmRevive = (cid, customAmt) => {
+          if (mode !== 'gm') return toast('부활은 GM 전용 기능입니다.', 'warn');
+          const ch = characters.find((x) => x.id === cid);
+          if (!ch) return;
+          const maxHp = Math.max(1, Number(ch.maxHp) || 100);
+          const reviveHp = Math.max(1, Math.min(maxHp, Math.round(customAmt)));
+          ch.curHp = reviveHp;
+          roomData.logs.unshift({
+            cancelled: false,
+            title: `[GM 부활] ${ch.name} 부활! (+${reviveHp} HP)`,
+            formula: `행동불가 해제: HP 0 → ${ch.curHp} / ${maxHp}`,
+            time: formatTime()
+          });
+          saveBoth();
+          renderAll();
+          toast(`${ch.name} 캐릭터를 부활시켰습니다! (HP ${ch.curHp}/${maxHp})`, 'success');
+        };
+
+        wrap.querySelectorAll('[data-gm-revive]').forEach((btn) => {
+          btn.onclick = () => {
+            const cid = btn.dataset.gmRevive;
+            const ch = characters.find((x) => x.id === cid);
+            if (!ch) return;
+            const inputEl = wrap.querySelector(`[data-revive-amt="${cid}"]`);
+            const maxHp = Math.max(1, Number(ch.maxHp) || 100);
+            const val = Number(inputEl ? inputEl.value : maxHp) || maxHp;
+            handleGmRevive(cid, val);
+          };
+        });
+
+        wrap.querySelectorAll('[data-gm-revive-half]').forEach((btn) => {
+          btn.onclick = () => {
+            const cid = btn.dataset.gmReviveHalf;
+            const ch = characters.find((x) => x.id === cid);
+            if (!ch) return;
+            const maxHp = Math.max(1, Number(ch.maxHp) || 100);
+            handleGmRevive(cid, Math.max(1, Math.ceil(maxHp / 2)));
+          };
+        });
+
         wrap.querySelectorAll('[data-php]').forEach((btn) => {
           btn.onclick = () => {
             const cid = btn.dataset.php;
+            const ch = characters.find((x) => x.id === cid);
+            if (!ch) return;
+            if (mode !== 'gm' && !isMyChar(ch)) {
+              return toast('본인의 캐릭터만 조작할 수 있습니다.', 'warn');
+            }
+            if (isCharIncapacitated(ch) && mode !== 'gm') {
+              return toast('행동불가(HP 0) 캐릭터의 부활은 GM 전용 기능입니다.', 'warn');
+            }
+            if (mode !== 'gm') {
+              const perm = getTurnPermissionState();
+              if (!perm.canAct || !perm.curActor || perm.curActor.id !== ch.id) {
+                return toast(perm.reason || '다른 사람의 턴에는 체력을 조작할 수 없습니다.', 'warn');
+              }
+            }
             const sign = Number(btn.dataset.sign) || 1;
             const inputEl = wrap.querySelector(`[data-hp-amt="${cid}"]`);
             const amt = Math.max(0, Number(inputEl ? inputEl.value : 5) || 0);
             if (!amt) return;
-            const ch = characters.find((x) => x.id === cid);
-            if (!ch) return;
             const maxHp = Math.max(1, Number(ch.maxHp) || 100);
             const before = ch.curHp ?? maxHp;
             ch.curHp = Math.max(0, Math.min(maxHp, before + sign * amt));
+            const becameDead = before > 0 && ch.curHp <= 0;
             roomData.logs.unshift({
-              cancelled: false,
-              title: `[체력 변경] ${ch.name} ${sign < 0 ? `-${amt}` : `+${amt}`}`,
+              cancelled: becameDead,
+              title: `[체력 변경] ${ch.name} ${sign < 0 ? `-${amt}` : `+${amt}`}${becameDead ? ' (행동불가!)' : ''}`,
               formula: `HP ${before} → ${ch.curHp} / ${maxHp}`,
               time: formatTime()
             });
+            if (becameDead) {
+              toast(`${ch.name} 캐릭터가 행동불가(HP 0) 상태가 되었습니다!`, 'danger');
+              autoSkipIncapacitatedTurn(`${ch.name}의 HP가 0이 되어 자동으로 턴이 넘어갔습니다.`);
+            }
             saveBoth();
-            renderPartyHp();
-            renderLogs();
+            renderAll();
           };
         });
       }
@@ -1739,6 +2265,7 @@
       function getSelectedActor() {
         if (!activeCharId) return null;
         if (activeCharId === 'BOSS') {
+          if (mode !== 'gm') return null;
           return {
             id: 'BOSS',
             isBoss: true,
@@ -1746,36 +2273,52 @@
             stats: roomData.boss.stats || []
           };
         }
-        return characters.find((c) => c.id === activeCharId) || null;
+        const found = characters.find((c) => c.id === activeCharId);
+        if (!found || !isMyChar(found)) return null;
+        return found;
       }
 
       function renderCombatSelectors() {
         const cSel = $('charSelect');
         if (!cSel) return;
 
+        const myChars = characters.filter(isMyChar);
+        if (activeCharId && activeCharId !== 'BOSS' && !myChars.some((c) => c.id === activeCharId)) {
+          activeCharId = myChars[0] ? myChars[0].id : null;
+        }
+        if (activeCharId === 'BOSS' && mode !== 'gm') {
+          activeCharId = myChars[0] ? myChars[0].id : null;
+        }
+
         const hasBossOption = mode === 'gm' && ((roomData.boss.name && roomData.boss.name.trim()) || roomData.boss.maxHp > 0);
         cSel.innerHTML =
-          `<option value="">— 캐릭터 선택 안 함 (순수 주사위/관전) —</option>` +
-          characters.map((c) => `<option value="${c.id}" ${c.id === activeCharId ? 'selected' : ''}>${c.name}</option>`).join('') +
+          `<option value="">— ${myChars.length ? '캐릭터 선택 안 함 (관전)' : '내 캐릭터 없음 (+ 캐릭터 만들기로 생성)'} —</option>` +
+          myChars.map((c) => {
+            const deadLabel = isCharIncapacitated(c) ? ' [행동불가 · HP 0]' : '';
+            return `<option value="${c.id}" ${c.id === activeCharId ? 'selected' : ''}>${c.name}${deadLabel}</option>`;
+          }).join('') +
           (hasBossOption ? `<option value="BOSS" ${activeCharId === 'BOSS' ? 'selected' : ''}>[BOSS] ${roomData.boss.name || '보스'}</option>` : '');
 
-        // 계산기 대상 캐릭터 셀렉트 동기화
         const calcTargetSel = $('calcTargetCharSelect');
         if (calcTargetSel) {
           const prevCalcTarget = calcTargetSel.value;
-          if (!characters.length) {
-            calcTargetSel.innerHTML = `<option value="">등록된 캐릭터 없음</option>`;
+          const controllableChars = mode === 'gm' ? characters : myChars;
+          if (!controllableChars.length) {
+            calcTargetSel.innerHTML = `<option value="">적용 가능한 캐릭터 없음</option>`;
           } else {
-            calcTargetSel.innerHTML = characters.map((c) => `<option value="${c.id}">${c.name} (${c.curHp ?? c.maxHp}/${c.maxHp})</option>`).join('');
-            if (activeCharId && activeCharId !== 'BOSS' && characters.some((c) => c.id === activeCharId)) {
+            calcTargetSel.innerHTML = controllableChars.map((c) => {
+              const cur = Math.max(0, Number(c.curHp ?? c.maxHp) || 0);
+              const statusTag = cur <= 0 ? ' · 행동불가' : '';
+              return `<option value="${c.id}">${c.name} (${cur}/${c.maxHp}${statusTag})</option>`;
+            }).join('');
+            if (activeCharId && activeCharId !== 'BOSS' && controllableChars.some((c) => c.id === activeCharId)) {
               calcTargetSel.value = activeCharId;
-            } else if (prevCalcTarget && characters.some((c) => c.id === prevCalcTarget)) {
+            } else if (prevCalcTarget && controllableChars.some((c) => c.id === prevCalcTarget)) {
               calcTargetSel.value = prevCalcTarget;
             }
           }
         }
 
-        // 스텟 카드 그리드 렌더링
         const grid = $('statGrid');
         const actor = getSelectedActor();
         const stats = actor && Array.isArray(actor.stats) ? actor.stats : [];
@@ -1795,10 +2338,14 @@
               ? 'bg-cyan-500/20 border-cyan-400 text-white shadow-sm'
               : 'bg-slate-950/60 border-slate-800 hover:border-slate-600 text-slate-300'
           }`;
-          btn.innerHTML = `
-            <span class="text-xs font-extrabold truncate">${st.name}</span>
-            <span class="text-sm font-mono font-extrabold ${isSel ? 'text-cyan-300' : 'text-slate-400'} ml-2">${st.value}</span>
-          `;
+          const nameEl = document.createElement('span');
+          nameEl.className = 'text-xs font-extrabold truncate';
+          nameEl.textContent = st.name;
+          const valEl = document.createElement('span');
+          valEl.className = `text-sm font-mono font-extrabold ${isSel ? 'text-cyan-300' : 'text-slate-400'} ml-2`;
+          valEl.textContent = st.value;
+          btn.appendChild(nameEl);
+          btn.appendChild(valEl);
           btn.onclick = () => {
             activeStatId = st.id;
             renderCombatSelectors();
@@ -1807,7 +2354,6 @@
           grid.appendChild(btn);
         });
 
-        // 순수 주사위 카드 (스텟 판정 없이 주사위 눈만 굴림)
         const rawSel = activeStatId === 'RAW';
         const rawBtn = document.createElement('button');
         rawBtn.type = 'button';
@@ -1828,11 +2374,20 @@
         grid.appendChild(rawBtn);
 
         updateCalcQuickButtons();
+        renderActionLockState();
       }
 
       // ===== 스텟 기반 주사위 굴리기 =====
       function executeStatRoll() {
+        const perm = getTurnPermissionState();
+        if (!perm.canAct) {
+          return toast(perm.reason || '다른 사람의 턴에는 주사위를 굴릴 수 없습니다.', 'warn');
+        }
+
         const actor = getSelectedActor();
+        if (actor && !actor.isBoss && isCharIncapacitated(actor)) {
+          return toast('행동불가(HP 0) 상태에서는 주사위를 굴릴 수 없습니다.', 'warn');
+        }
         const actorName = actor ? actor.name : (mode === 'gm' ? 'GM' : '플레이어');
         const diceSel = $('diceTypeSelect').value;
         const sides = diceSel === 'custom'
@@ -1856,7 +2411,6 @@
           : null;
 
         if (!statObj) {
-          // 순수 주사위 굴림
           lastRollState = { statVal: 0, diceVal: diceValue, diffVal: diceValue };
           summary.textContent = `d${sides} 굴림`;
           banner.className = 'rounded-xl border border-purple-500/50 bg-purple-950/30 p-3.5 space-y-1';
@@ -1873,7 +2427,6 @@
           });
           toast(`d${sides} 결과: ${diceValue}`, 'info');
         } else {
-          // 스텟 판정 굴림 (스텟 - 주사위)
           const statVal = Number(statObj.value) || 0;
           const diff = statVal - diceValue;
           const isSuccess = diff >= 0;
@@ -1916,7 +2469,7 @@
         renderLogs();
       }
 
-      // ===== GM 보스 공격 로직 (고정 데미지 + 주사위 + 랜덤 1명 / 전체 공격) =====
+      // ===== GM 보스 공격 로직 =====
       function setBossAtkTargetMode(nextMode) {
         bossAtkTargetMode = nextMode === 'all' ? 'all' : 'random';
         const rBtn = $('bossAtkTargetRandomBtn');
@@ -1932,9 +2485,17 @@
       }
 
       function executeBossAttack() {
+        if (mode !== 'gm') {
+          return toast('보스 공격은 GM 전용 기능입니다.', 'warn');
+        }
         if (!characters.length) {
           return toast('공격할 플레이어 캐릭터가 없습니다.', 'warn');
         }
+        const alivePool = characters.filter((c) => !isCharIncapacitated(c));
+        if (!alivePool.length) {
+          return toast('모든 플레이어 캐릭터가 이미 행동불가(HP 0) 상태입니다.', 'warn');
+        }
+
         const bossTitle = (roomData.boss.name && roomData.boss.name.trim()) ? roomData.boss.name.trim() : 'BOSS';
         const atkName = ($('bossAtkNameInput').value || '').trim() || '보스 공격';
         const baseDmg = Math.max(0, Number($('bossAtkBaseInput').value) || 0);
@@ -1962,45 +2523,46 @@
         const time = formatTime();
 
         if (bossAtkTargetMode === 'random') {
-          const alivePool = characters.filter((c) => (c.curHp ?? c.maxHp) > 0);
-          const pool = alivePool.length > 0 ? alivePool : characters;
-          const picked = pool[Math.floor(Math.random() * pool.length)];
+          const picked = alivePool[Math.floor(Math.random() * alivePool.length)];
           const maxHp = Math.max(1, Number(picked.maxHp) || 100);
           const before = picked.curHp ?? maxHp;
           picked.curHp = Math.max(0, before - totalDmg);
+          const knockedOut = before > 0 && picked.curHp <= 0;
 
-          const summaryMsg = `랜덤 1명 [${picked.name}] → -${totalDmg} 피해 (${dmgFormula})`;
+          const summaryMsg = `랜덤 1명 [${picked.name}] → -${totalDmg} 피해${knockedOut ? ' (행동불가!)' : ''} (${dmgFormula})`;
           $('bossAtkResultText').textContent = summaryMsg;
           roomData.logs.unshift({
-            cancelled: false,
-            title: `[보스 랜덤공격] ${bossTitle} · ${atkName} → ${picked.name} (-${totalDmg})`,
+            cancelled: knockedOut,
+            title: `[보스 랜덤공격] ${bossTitle} · ${atkName} → ${picked.name} (-${totalDmg})${knockedOut ? ' [행동불가!]' : ''}`,
             formula: `${dmgFormula} | ${picked.name} HP ${before} → ${picked.curHp}/${maxHp}`,
             time
           });
-          toast(`${picked.name}에게 ${totalDmg} 피해!`, 'danger');
+          toast(`${picked.name}에게 ${totalDmg} 피해!${knockedOut ? ' (행동불가!)' : ''}`, 'danger');
         } else {
-          const hitDetails = characters.map((c) => {
+          const newlyDown = [];
+          const hitDetails = alivePool.map((c) => {
             const maxHp = Math.max(1, Number(c.maxHp) || 100);
             const before = c.curHp ?? maxHp;
             c.curHp = Math.max(0, before - totalDmg);
-            return `${c.name}(${before}→${c.curHp})`;
+            if (before > 0 && c.curHp <= 0) newlyDown.push(c.name);
+            return `${c.name}(${before}→${c.curHp}${c.curHp <= 0 ? '·행동불가' : ''})`;
           });
 
-          const summaryMsg = `전체 파티(${characters.length}명) → 각각 -${totalDmg} 피해 (${dmgFormula})`;
+          const downSuffix = newlyDown.length ? ` [행동불가: ${newlyDown.join(', ')}]` : '';
+          const summaryMsg = `전체 공격(${alivePool.length}명) → 각각 -${totalDmg} 피해${downSuffix}`;
           $('bossAtkResultText').textContent = summaryMsg;
           roomData.logs.unshift({
-            cancelled: false,
-            title: `[보스 전체공격] ${bossTitle} · ${atkName} → 전원 -${totalDmg}`,
+            cancelled: newlyDown.length > 0,
+            title: `[보스 전체공격] ${bossTitle} · ${atkName} → 생존 파티원 -${totalDmg}${downSuffix}`,
             formula: `${dmgFormula} | ${hitDetails.join(', ')}`,
             time
           });
-          toast(`전체 파티에게 각각 ${totalDmg} 피해!`, 'danger');
+          toast(`생존 파티원에게 각각 ${totalDmg} 피해!${downSuffix}`, 'danger');
         }
 
+        autoSkipIncapacitatedTurn('보스 공격으로 현재 턴 캐릭터가 행동불가가 되어 자동으로 다음 차례로 넘어갔습니다.');
         saveBoth();
-        renderPartyHp();
-        renderCombatSelectors();
-        renderLogs();
+        renderAll();
       }
 
       // ===== 스킬 & 전투 메모장 로직 =====
@@ -2016,10 +2578,10 @@
         if (activeMemoTab === 'room') {
           return roomData.sharedMemo || '';
         }
-        if (activeCharId === 'BOSS') {
+        if (activeCharId === 'BOSS' && mode === 'gm') {
           return roomData.boss.memo || '';
         }
-        const ch = characters.find((c) => c.id === activeCharId);
+        const ch = characters.find((c) => c.id === activeCharId && isMyChar(c));
         if (ch) return ch.memo || '';
         return safeGetItem(PERSONAL_MEMO_KEY + '_unselected') || '';
       }
@@ -2034,15 +2596,16 @@
           saveRoomOnly();
           return;
         }
-        if (activeCharId === 'BOSS') {
+        if (activeCharId === 'BOSS' && mode === 'gm') {
           roomData.boss.memo = val;
           saveRoomOnly();
           renderBoss();
           return;
         }
-        const ch = characters.find((c) => c.id === activeCharId);
+        const ch = characters.find((c) => c.id === activeCharId && isMyChar(c));
         if (ch) {
           ch.memo = val;
+          syncCharToPersonalRepo(ch);
           saveCharsOnly();
         } else {
           safeSetItem(PERSONAL_MEMO_KEY + '_unselected', val);
@@ -2074,17 +2637,17 @@
           badge.textContent = '방 전체 실시간 공유';
           ta.placeholder = '파티 공용 메모장입니다. 전리품, 보스 패턴, 하우스 룰 등을 함께 적어두세요.';
         } else {
-          if (activeCharId === 'BOSS') {
+          if (activeCharId === 'BOSS' && mode === 'gm') {
             badge.textContent = `${roomData.boss.name || 'BOSS'} 메모`;
             ta.placeholder = '보스의 스킬, 기믹, 패턴 등을 적어두세요.';
           } else {
-            const ch = characters.find((c) => c.id === activeCharId);
+            const ch = characters.find((c) => c.id === activeCharId && isMyChar(c));
             if (ch) {
               badge.textContent = `${ch.name} 스킬장`;
               ta.placeholder = `${ch.name}의 보유 스킬, 판정 스텟, 데미지 공식을 적어두세요.`;
             } else {
-              badge.textContent = '캐릭터 미선택 (임시)';
-              ta.placeholder = '좌측에서 캐릭터를 선택하면 해당 캐릭터 전용 스킬장이 열립니다.';
+              badge.textContent = '내 캐릭터 미선택 (임시)';
+              ta.placeholder = '좌측에서 내 캐릭터를 선택하면 해당 캐릭터 전용 스킬장이 열립니다.';
             }
           }
         }
@@ -2099,7 +2662,7 @@
         $('memoUndoClearBtn').classList.toggle('hidden', lastClearedMemoBackup === null);
       }
 
-      // ===== 전투 계산기 로직 (eval/Function 없이 CSP 환경 100% 호환 수식 파서) =====
+      // ===== 전투 계산기 로직 =====
       function safeEvalMath(rawExpr) {
         if (!rawExpr || !String(rawExpr).trim()) return null;
         const s = String(rawExpr)
@@ -2230,58 +2793,122 @@
       }
 
       function getCurrentSenderName() {
-        if (activeCharId === 'BOSS') return roomData.boss.name || 'BOSS';
-        const ch = characters.find((c) => c.id === activeCharId);
+        if (activeCharId === 'BOSS' && mode === 'gm') return roomData.boss.name || 'BOSS';
+        const ch = characters.find((c) => c.id === activeCharId && isMyChar(c));
         return ch ? ch.name : (mode === 'gm' ? 'GM' : '관전자');
       }
 
       function renderChat() {
         const wrap = $('chatList');
+        if (!wrap) return;
         if (!roomData.chats.length) {
           wrap.innerHTML = `<div class="text-center py-4 text-slate-500">채팅 내역이 없습니다.</div>`;
           return;
         }
-        wrap.innerHTML = roomData.chats.slice(-50).map((m) => {
+        wrap.innerHTML = '';
+        roomData.chats.slice(-40).forEach((m) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-start gap-2';
+
           const fb = makeAvatarSvg((m.sender || '?')[0]);
-          const src = m.avatar || fb;
-          return `
-            <div class="flex items-start gap-2">
-              <img src="${src}" data-fb="${fb}" alt="" class="safe-avatar w-7 h-7 rounded-full object-cover border border-slate-700 shrink-0" />
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="font-bold text-white text-[11px]">${m.sender}</span>
-                  <span class="text-[10px] font-mono text-slate-500">${m.time}</span>
-                </div>
-                <div class="text-slate-200 break-words">${m.text}</div>
-              </div>
-            </div>
-          `;
-        }).join('');
-        wrap.querySelectorAll('img.safe-avatar').forEach((img) => {
-          img.onerror = () => { img.onerror = null; img.src = img.dataset.fb || EMPTY_IMG; };
+          const img = document.createElement('img');
+          img.className = 'w-7 h-7 rounded-full object-cover border border-slate-700 shrink-0';
+          img.alt = '';
+          setSafeImgSrc(img, m.avatar || fb, fb);
+
+          const body = document.createElement('div');
+          body.className = 'min-w-0';
+
+          const meta = document.createElement('div');
+          meta.className = 'flex items-center gap-1.5';
+
+          const senderEl = document.createElement('span');
+          senderEl.className = 'font-bold text-white text-[11px]';
+          senderEl.textContent = m.sender || '익명';
+
+          const timeEl = document.createElement('span');
+          timeEl.className = 'text-[10px] font-mono text-slate-500';
+          timeEl.textContent = m.time || '';
+
+          const textEl = document.createElement('div');
+          textEl.className = 'text-slate-200 break-words';
+          textEl.textContent = m.text || '';
+
+          meta.appendChild(senderEl);
+          meta.appendChild(timeEl);
+          body.appendChild(meta);
+          body.appendChild(textEl);
+          row.appendChild(img);
+          row.appendChild(body);
+          wrap.appendChild(row);
         });
         wrap.scrollTop = wrap.scrollHeight;
       }
 
-      // ===== 입장 시 캐릭터(프로필) 선택 모달 =====
+      // 개인 보관함에 있던 내 캐릭터를 현재 방으로 참가시키는 헬퍼
+      function importPersonalCharToRoom(savedChar) {
+        if (!savedChar) return null;
+        const existing = characters.find((c) => c.id === savedChar.id && isMyChar(c));
+        if (existing) return existing;
+        const cloned = JSON.parse(JSON.stringify(savedChar));
+        if (characters.some((c) => c.id === cloned.id)) {
+          cloned.id = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+        }
+        cloned.ownerId = localUserId;
+        cloned.ownerLocalId = localUserId;
+        if (cloudUserId) cloned.ownerCloudId = cloudUserId;
+        cloned.maxHp = Math.max(1, Number(cloned.maxHp) || 100);
+        cloned.curHp = cloned.maxHp;
+        characters.push(cloned);
+        syncCharToPersonalRepo(cloned);
+        saveCharsOnly();
+        return cloned;
+      }
+
+      // ===== 입장 시 캐릭터(프로필) 선택 모달 (본인 캐릭터만 표시) =====
       function openCharSelectModal() {
         const list = $('charSelectModalList');
-        if (!characters.length) {
-          list.innerHTML = `<div class="text-xs text-slate-500 text-center py-4">아직 등록된 캐릭터가 없습니다.</div>`;
+        const myRoomChars = characters.filter(isMyChar);
+        const archivedChars = myPersonalRepo.filter((mc) => !myRoomChars.some((rc) => rc.id === mc.id));
+
+        if (!myRoomChars.length && !archivedChars.length) {
+          list.innerHTML = `<div class="text-xs text-slate-500 text-center py-4">아직 내가 만든 캐릭터가 없습니다.<br/>아래 [+ 새 캐릭터 만들기]로 나만의 캐릭터를 생성하세요.</div>`;
         } else {
-          list.innerHTML = characters.map((c) => {
-            const fb = makeAvatarSvg((c.name || '?')[0]);
-            const src = c.avatar || fb;
-            return `
-              <button type="button" data-pick="${c.id}" class="w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-left transition">
-                <div class="flex items-center gap-3 min-w-0">
-                  <img src="${src}" data-fb="${fb}" alt="" class="safe-avatar w-9 h-9 rounded-full object-cover border border-slate-700 shrink-0" />
-                  <span class="text-sm font-bold text-white truncate">${c.name}</span>
-                </div>
-                <span class="text-xs font-mono text-rose-300 shrink-0">HP ${c.curHp ?? c.maxHp}/${c.maxHp}</span>
-              </button>
-            `;
-          }).join('');
+          let html = '';
+          if (myRoomChars.length) {
+            html += myRoomChars.map((c) => {
+              const fb = makeAvatarSvg((c.name || '?')[0]);
+              const src = c.avatar || fb;
+              const isDead = isCharIncapacitated(c);
+              return `
+                <button type="button" data-pick="${c.id}" class="w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border ${isDead ? 'border-rose-500/40' : 'border-cyan-500/30'} text-left transition">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <img src="${src}" data-fb="${fb}" alt="" class="safe-avatar w-9 h-9 rounded-full object-cover border border-slate-700 shrink-0 ${isDead ? 'grayscale opacity-60' : ''}" />
+                    <span class="text-sm font-bold text-white truncate">${c.name}</span>
+                  </div>
+                  <span class="text-xs font-mono ${isDead ? 'text-rose-400 font-extrabold' : 'text-rose-300'} shrink-0">${isDead ? `행동불가 (0/${c.maxHp})` : `HP ${c.curHp ?? c.maxHp}/${c.maxHp}`}</span>
+                </button>
+              `;
+            }).join('');
+          }
+          if (archivedChars.length) {
+            html += `<div class="text-[11px] font-bold text-cyan-300 pt-2">내 보관함 캐릭터 (클릭 시 이 방으로 불러와 입장)</div>`;
+            html += archivedChars.map((c) => {
+              const fb = makeAvatarSvg((c.name || '?')[0]);
+              const src = c.avatar || fb;
+              return `
+                <button type="button" data-import-pick="${c.id}" class="w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-950/70 hover:bg-slate-800 border border-slate-800 text-left transition">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <img src="${src}" data-fb="${fb}" alt="" class="safe-avatar w-9 h-9 rounded-full object-cover border border-slate-700 shrink-0" />
+                    <span class="text-sm font-bold text-slate-200 truncate">${c.name}</span>
+                  </div>
+                  <span class="text-[11px] font-bold text-cyan-300 shrink-0">불러오기 · HP ${c.maxHp}</span>
+                </button>
+              `;
+            }).join('');
+          }
+          list.innerHTML = html;
+
           list.querySelectorAll('img.safe-avatar').forEach((img) => {
             img.onerror = () => { img.onerror = null; img.src = img.dataset.fb || EMPTY_IMG; };
           });
@@ -2294,16 +2921,32 @@
               renderAll();
             };
           });
+          list.querySelectorAll('[data-import-pick]').forEach((b) => {
+            b.onclick = () => {
+              const saved = myPersonalRepo.find((x) => x.id === b.dataset.importPick);
+              const imported = importPersonalCharToRoom(saved);
+              if (imported) {
+                activeCharId = imported.id;
+                activeStatId = null;
+                toast(`'${imported.name}' 캐릭터를 방으로 불러왔습니다!`, 'success');
+              }
+              $('charSelectModal').classList.add('hidden');
+              $('charSelectModal').classList.remove('flex');
+              renderAll();
+            };
+          });
         }
         $('charSelectModal').classList.remove('hidden');
         $('charSelectModal').classList.add('flex');
       }
 
-      // ===== 캐릭터 저장소 (스텟 & 프로필 & 메모 중심) =====
+      // ===== 내 캐릭터 저장소 =====
       function createBlankChar() {
         return {
-          id: 'c_' + Date.now(),
-          ownerId: userId,
+          id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          ownerId: localUserId,
+          ownerLocalId: localUserId,
+          ownerCloudId: cloudUserId || '',
           name: '새 캐릭터',
           maxHp: 100,
           curHp: 100,
@@ -2318,8 +2961,11 @@
 
       function openRepoModal() {
         loadLocal();
-        if (!editingChar) {
-          editingChar = characters[0] ? JSON.parse(JSON.stringify(characters[0])) : createBlankChar();
+        const myChars = characters.filter(isMyChar);
+        if (!editingChar || (editingChar.ownerId && !isMyChar(editingChar))) {
+          editingChar = myChars[0]
+            ? JSON.parse(JSON.stringify(myChars[0]))
+            : (myPersonalRepo[0] ? JSON.parse(JSON.stringify(myPersonalRepo[0])) : createBlankChar());
         }
         renderRepoList();
         renderRepoEditor();
@@ -2329,31 +2975,70 @@
 
       function renderRepoList() {
         const wrap = $('repoCharList');
-        if (!characters.length) {
-          wrap.innerHTML = `<div class="text-[11px] text-slate-500 py-3 text-center">저장된 캐릭터가 없습니다.<br/>우측에서 작성 후 [저장하기]를 누르세요.</div>`;
+        const myChars = characters.filter(isMyChar);
+        const archivedChars = myPersonalRepo.filter((mc) => !myChars.some((rc) => rc.id === mc.id));
+
+        if (!myChars.length && !archivedChars.length) {
+          wrap.innerHTML = `<div class="text-[11px] text-slate-500 py-3 text-center">내가 만든 캐릭터가 없습니다.<br/>우측에서 작성 후 [저장하기]를 누르세요.</div>`;
           return;
         }
-        wrap.innerHTML = characters.map((c) => {
-          const fb = makeAvatarSvg((c.name || '?')[0]);
-          const src = c.avatar || fb;
-          return `
-            <button type="button" data-ec="${c.id}" class="w-full flex items-center justify-between gap-2 text-left px-3 py-2 rounded-xl border text-xs font-bold transition ${
-              editingChar && editingChar.id === c.id ? 'bg-cyan-500/20 border-cyan-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-300'
-            }">
-              <div class="flex items-center gap-2 min-w-0">
-                <img src="${src}" data-fb="${fb}" alt="" class="safe-avatar w-6 h-6 rounded-full object-cover border border-slate-700 shrink-0" />
-                <span class="truncate">${c.name}</span>
-              </div>
-              <span class="text-[10px] font-mono text-rose-300 shrink-0">HP ${c.maxHp}</span>
-            </button>
-          `;
-        }).join('');
+
+        let html = '';
+        if (myChars.length) {
+          html += `<div class="text-[10px] font-bold text-slate-400 px-1">현재 방의 내 캐릭터</div>`;
+          html += myChars.map((c) => {
+            const fb = makeAvatarSvg((c.name || '?')[0]);
+            const src = c.avatar || fb;
+            return `
+              <button type="button" data-ec="${c.id}" class="w-full flex items-center justify-between gap-2 text-left px-3 py-2 rounded-xl border text-xs font-bold transition ${
+                editingChar && editingChar.id === c.id ? 'bg-cyan-500/20 border-cyan-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-300'
+              }">
+                <div class="flex items-center gap-2 min-w-0">
+                  <img src="${src}" data-fb="${fb}" alt="" class="safe-avatar w-6 h-6 rounded-full object-cover border border-slate-700 shrink-0" />
+                  <span class="truncate">${c.name}</span>
+                </div>
+                <span class="text-[10px] font-mono text-rose-300 shrink-0">HP ${c.maxHp}</span>
+              </button>
+            `;
+          }).join('');
+        }
+
+        if (archivedChars.length) {
+          html += `<div class="text-[10px] font-bold text-amber-300 px-1 pt-2">내 보관함 (저장 시 현재 방 참가)</div>`;
+          html += archivedChars.map((c) => {
+            const fb = makeAvatarSvg((c.name || '?')[0]);
+            const src = c.avatar || fb;
+            return `
+              <button type="button" data-ec-archive="${c.id}" class="w-full flex items-center justify-between gap-2 text-left px-3 py-2 rounded-xl border text-xs font-bold transition ${
+                editingChar && editingChar.id === c.id ? 'bg-amber-500/20 border-amber-400 text-white' : 'bg-slate-950/60 border-slate-800 text-slate-400'
+              }">
+                <div class="flex items-center gap-2 min-w-0">
+                  <img src="${src}" data-fb="${fb}" alt="" class="safe-avatar w-6 h-6 rounded-full object-cover border border-slate-700 shrink-0" />
+                  <span class="truncate">${c.name}</span>
+                </div>
+                <span class="text-[10px] font-bold text-amber-300 shrink-0">보관됨</span>
+              </button>
+            `;
+          }).join('');
+        }
+
+        wrap.innerHTML = html;
         wrap.querySelectorAll('img.safe-avatar').forEach((img) => {
           img.onerror = () => { img.onerror = null; img.src = img.dataset.fb || EMPTY_IMG; };
         });
         wrap.querySelectorAll('[data-ec]').forEach((b) => {
           b.onclick = () => {
-            const found = characters.find((x) => x.id === b.dataset.ec);
+            const found = myChars.find((x) => x.id === b.dataset.ec);
+            if (found) {
+              editingChar = JSON.parse(JSON.stringify(found));
+              renderRepoList();
+              renderRepoEditor();
+            }
+          };
+        });
+        wrap.querySelectorAll('[data-ec-archive]').forEach((b) => {
+          b.onclick = () => {
+            const found = myPersonalRepo.find((x) => x.id === b.dataset.ecArchive);
             if (found) {
               editingChar = JSON.parse(JSON.stringify(found));
               renderRepoList();
@@ -2371,7 +3056,7 @@
         const fb = makeAvatarSvg('IMG');
         setSafeImgSrc($('editCharAvatarPreview'), editingChar.avatar || fb, fb);
         $('editCharAvatarUrl').value = (editingChar.avatar && !editingChar.avatar.startsWith('data:')) ? editingChar.avatar : '';
-        const canEditAvatar = mode === 'gm' || !editingChar.ownerId || editingChar.ownerId === userId;
+        const canEditAvatar = !editingChar.ownerId || isMyChar(editingChar);
         $('avatarEditWrap').classList.toggle('hidden', !canEditAvatar);
         $('avatarLockMsg').classList.toggle('hidden', canEditAvatar);
         renderEditStats();
@@ -2385,17 +3070,22 @@
           const row = document.createElement('div');
           row.className = 'flex items-center gap-1.5';
           row.innerHTML = `
-            <input type="text" value="${st.name}" placeholder="스텟 이름" class="st-name flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none" />
+            <input type="text" placeholder="스텟 이름" class="st-name flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none" />
             <span class="text-[10px] text-slate-400">수치</span>
-            <input type="number" value="${st.value}" class="st-val w-20 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-cyan-300 outline-none" />
+            <input type="number" class="st-val w-20 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-cyan-300 outline-none" />
             <button type="button" class="st-d15 px-2.5 py-1.5 rounded-lg bg-purple-600/25 hover:bg-purple-600/35 border border-purple-500/40 text-[10px] font-bold text-purple-200">d15</button>
             <button type="button" class="st-del text-slate-500 hover:text-rose-400 font-bold px-1.5">×</button>
           `;
-          row.querySelector('.st-name').oninput = (e) => { st.name = e.target.value; };
-          row.querySelector('.st-val').oninput = (e) => { st.value = Number(e.target.value) || 0; };
+          const nameInput = row.querySelector('.st-name');
+          const valInput = row.querySelector('.st-val');
+          nameInput.value = st.name || '';
+          valInput.value = st.value ?? 0;
+
+          nameInput.oninput = (e) => { st.name = e.target.value; };
+          valInput.oninput = (e) => { st.value = Number(e.target.value) || 0; };
           row.querySelector('.st-d15').onclick = () => {
             st.value = Math.floor(Math.random() * 15) + 1;
-            row.querySelector('.st-val').value = st.value;
+            valInput.value = st.value;
           };
           row.querySelector('.st-del').onclick = () => {
             editingChar.stats = editingChar.stats.filter((x) => x.id !== st.id);
@@ -2475,13 +3165,18 @@
           const row = document.createElement('div');
           row.className = 'flex items-center gap-1.5';
           row.innerHTML = `
-            <input type="text" value="${st.name}" placeholder="보스 스텟 이름" class="bst-name flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none" />
+            <input type="text" placeholder="보스 스텟 이름" class="bst-name flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none" />
             <span class="text-[10px] text-slate-400">수치</span>
-            <input type="number" value="${st.value}" class="bst-val w-20 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-purple-300 outline-none" />
+            <input type="number" class="bst-val w-20 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-purple-300 outline-none" />
             <button type="button" class="bst-del text-slate-500 hover:text-rose-400 font-bold px-1.5">×</button>
           `;
-          row.querySelector('.bst-name').oninput = (e) => { st.name = e.target.value; };
-          row.querySelector('.bst-val').oninput = (e) => { st.value = Number(e.target.value) || 0; };
+          const nameInput = row.querySelector('.bst-name');
+          const valInput = row.querySelector('.bst-val');
+          nameInput.value = st.name || '';
+          valInput.value = st.value ?? 0;
+
+          nameInput.oninput = (e) => { st.name = e.target.value; };
+          valInput.oninput = (e) => { st.value = Number(e.target.value) || 0; };
           row.querySelector('.bst-del').onclick = () => {
             editingBoss.stats = editingBoss.stats.filter((x) => x.id !== st.id);
             renderEditBossStats();
@@ -2502,7 +3197,6 @@
       }
 
       // ===== 이벤트 바인딩 =====
-      // 방 만들기
       $('createRoomBtn').onclick = () => {
         const name = ($('newRoomNameInput').value || '').trim();
         if (!name) return toast('만들 방 이름을 입력하세요.', 'warn');
@@ -2513,6 +3207,8 @@
         registerRoomInCloud(newRoomObj);
 
         roomCode = newId;
+        editingChar = null;
+        activeCharId = null;
         roomData = defaultRoomData();
         roomData.roomName = name;
         characters = [];
@@ -2523,12 +3219,18 @@
         toast(`'${name}' 방이 생성되었습니다!`, 'success');
       };
 
-      // 입장 및 네비게이션
       $('joinPlayerBtn').onclick = () => joinRoom('player');
       $('joinGmBtn').onclick = () => joinRoom('gm');
       $('switchModeBtn').onclick = () => {
         mode = mode === 'gm' ? 'player' : 'gm';
-        if (mode === 'player' && activeCharId === 'BOSS') activeCharId = null;
+        if (mode === 'player') {
+          if (activeCharId === 'BOSS') activeCharId = null;
+          if (activeCharId) {
+            const cur = characters.find((c) => c.id === activeCharId);
+            if (!cur || !isMyChar(cur)) activeCharId = null;
+          }
+        }
+        lastNotifiedTurnSig = '';
         applyModeUI();
       };
       $('goHomeBtn').onclick = () => {
@@ -2539,7 +3241,6 @@
         renderOpenRoomList();
       };
 
-      // 테마 & 시작화면 아이콘
       document.querySelectorAll('[data-theme-pick]').forEach((btn) => {
         btn.onclick = () => applyTheme(btn.dataset.themePick);
       });
@@ -2559,7 +3260,6 @@
         btn.onclick = () => { uiIcons[btn.dataset.clearIcon] = ''; saveStartIcons(); toast('기본 아이콘으로 복구했습니다.', 'info'); };
       });
 
-      // 모달 열기/닫기
       $('startOpenRepoBtn').onclick = openRepoModal;
       $('openRepoBtn').onclick = openRepoModal;
       $('quickAddCharBtn').onclick = openRepoModal;
@@ -2639,8 +3339,16 @@
       $('rollBtn').onclick = executeStatRoll;
       $('manualEndTurnBtn').onclick = manualEndTurn;
       $('subEndTurnBtn').onclick = manualEndTurn;
+      $('toggleTurnSoundBtn').onclick = () => {
+        turnSoundEnabled = !turnSoundEnabled;
+        safeSetItem(TURN_SOUND_KEY, turnSoundEnabled ? 'on' : 'off');
+        renderTurnSoundBtn();
+        if (turnSoundEnabled) playTurnChime();
+        toast(turnSoundEnabled ? '내 턴 알림음을 켰습니다.' : '내 턴 알림음을 껐습니다. (화면 알림만 표시)', 'info');
+      };
       $('resetTurnBtn').onclick = () => {
         roomData.turnIndex = 0;
+        lastNotifiedTurnSig = '';
         saveRoomOnly();
         renderTurnOrder();
         toast('1턴(첫 순서)으로 초기화했습니다.', 'info');
@@ -2691,7 +3399,7 @@
         }
       };
 
-      // GM 보스 공격 이벤트 바인딩
+      // GM 보스 공격 이벤트
       $('bossAtkTargetRandomBtn').onclick = () => setBossAtkTargetMode('random');
       $('bossAtkTargetAllBtn').onclick = () => setBossAtkTargetMode('all');
       $('bossAtkDiceSides').onchange = (e) => {
@@ -2701,7 +3409,7 @@
       };
       $('execBossAtkBtn').onclick = executeBossAttack;
 
-      // 스킬 & 전투 메모장 이벤트 바인딩
+      // 스킬 & 전투 메모장 이벤트
       const switchMemoTab = (tabKey) => {
         activeMemoTab = tabKey;
         lastClearedMemoBackup = null;
@@ -2777,13 +3485,42 @@
         toast('메모 내용을 복구했습니다.', 'success');
       };
 
+      $('reviveAllBtn').onclick = () => {
+        if (mode !== 'gm') return toast('부활은 GM 전용 기능입니다.', 'warn');
+        const deadChars = characters.filter((c) => isCharIncapacitated(c));
+        if (!deadChars.length) return toast('현재 행동불가 상태인 캐릭터가 없습니다.', 'info');
+        const revivedNames = deadChars.map((c) => {
+          const maxHp = Math.max(1, Number(c.maxHp) || 100);
+          c.curHp = maxHp;
+          return c.name;
+        });
+        roomData.logs.unshift({
+          cancelled: false,
+          title: `[GM 전원 부활] ${revivedNames.join(', ')} 부활 완료!`,
+          formula: `행동불가 캐릭터 ${revivedNames.length}명 최대 HP로 부활`,
+          time: formatTime()
+        });
+        saveBoth();
+        renderAll();
+        toast(`행동불가 캐릭터 ${revivedNames.length}명을 모두 부활시켰습니다!`, 'success');
+      };
+
       $('resetPartyHpBtn').onclick = () => {
-        characters.forEach((c) => { c.curHp = c.maxHp ?? 100; });
-        saveCharsOnly();
-        renderPartyHp();
+        if (mode !== 'gm') return toast('전체 체력 초기화는 GM 전용 기능입니다.', 'warn');
+        if (!characters.length) return toast('초기화할 플레이어 캐릭터가 없습니다.', 'warn');
+        characters.forEach((c) => { c.curHp = Math.max(1, Number(c.maxHp) || 100); });
+        roomData.logs.unshift({
+          cancelled: false,
+          title: `[GM 전체 회복] 전체 플레이어 체력 초기화`,
+          formula: `파티원 ${characters.length}명 최대 HP 회복 (행동불가 해제)`,
+          time: formatTime()
+        });
+        saveBoth();
+        renderAll();
         toast('전체 플레이어 체력 초기화 완료!', 'success');
       };
       $('clearLogBtn').onclick = () => {
+        if (mode !== 'gm') return;
         roomData.logs = [];
         saveRoomOnly();
         renderLogs();
@@ -2826,6 +3563,10 @@
       $('calcInsBossMaxBtn').onclick = () => appendToCalc(Number(roomData.boss.maxHp) || 0);
 
       $('calcApplyBossDmgBtn').onclick = () => {
+        const perm = getTurnPermissionState();
+        if (!perm.canAct) {
+          return toast(perm.reason || '다른 사람의 턴에는 데미지를 넣을 수 없습니다.', 'warn');
+        }
         const calc = getEvaluatedCalcNumber();
         if (!calc) return;
         const amt = Math.max(0, calc.rounded);
@@ -2845,6 +3586,10 @@
       };
 
       $('calcApplyBossHealBtn').onclick = () => {
+        const perm = getTurnPermissionState();
+        if (!perm.canAct) {
+          return toast(perm.reason || '다른 사람의 턴에는 체력을 변경할 수 없습니다.', 'warn');
+        }
         const calc = getEvaluatedCalcNumber();
         if (!calc) return;
         const amt = Math.max(0, calc.rounded);
@@ -2865,6 +3610,10 @@
       };
 
       $('calcSendLogBtn').onclick = () => {
+        const perm = getTurnPermissionState();
+        if (!perm.canAct) {
+          return toast(perm.reason || '다른 사람의 턴에는 행동 로그를 전송할 수 없습니다.', 'warn');
+        }
         const calc = getEvaluatedCalcNumber();
         if (!calc) return;
         roomData.logs.unshift({
@@ -2879,26 +3628,45 @@
       };
 
       const applyCalcToChar = (sign) => {
+        const perm = getTurnPermissionState();
+        if (!perm.canAct) {
+          return toast(perm.reason || '다른 사람의 턴에는 데미지나 회복을 적용할 수 없습니다.', 'warn');
+        }
         const calc = getEvaluatedCalcNumber();
         if (!calc) return;
         const targetId = $('calcTargetCharSelect').value;
         const ch = characters.find((c) => c.id === targetId);
         if (!ch) return toast('적용할 캐릭터가 없습니다.', 'warn');
+        if (mode !== 'gm' && !isMyChar(ch)) {
+          return toast('본인의 캐릭터에만 체력을 반영할 수 있습니다.', 'warn');
+        }
+        if (isCharIncapacitated(ch) && mode !== 'gm') {
+          return toast('행동불가(HP 0) 캐릭터의 부활은 GM 전용 기능입니다.', 'warn');
+        }
         const amt = Math.max(0, calc.rounded);
         const maxHp = Math.max(1, Number(ch.maxHp) || 100);
         const before = ch.curHp ?? maxHp;
+        const wasDead = before <= 0;
         ch.curHp = Math.max(0, Math.min(maxHp, before + sign * amt));
+        const becameDead = before > 0 && ch.curHp <= 0;
+        const revivedByGm = wasDead && ch.curHp > 0 && mode === 'gm';
+
         roomData.logs.unshift({
-          cancelled: false,
-          title: `[계산 적용] ${ch.name} HP ${sign < 0 ? '-' + amt : '+' + amt}`,
+          cancelled: becameDead,
+          title: revivedByGm
+            ? `[GM 부활/계산] ${ch.name} 부활! (+${amt} HP)`
+            : `[계산 적용] ${ch.name} HP ${sign < 0 ? '-' + amt : '+' + amt}${becameDead ? ' (행동불가!)' : ''}`,
           formula: `수식: ${calc.expr} = ${calc.res} (HP ${before} → ${ch.curHp}/${maxHp})`,
           time: formatTime()
         });
+        if (becameDead) {
+          toast(`${ch.name} 캐릭터가 행동불가(HP 0) 상태가 되었습니다!`, 'danger');
+          autoSkipIncapacitatedTurn(`${ch.name}의 HP가 0이 되어 자동으로 턴이 넘어갔습니다.`);
+        } else {
+          toast(`${ch.name} HP ${sign < 0 ? '-' + amt : '+' + amt} 적용!`, 'success');
+        }
         saveBoth();
-        renderPartyHp();
-        renderCombatSelectors();
-        renderLogs();
-        toast(`${ch.name} HP ${sign < 0 ? '-' + amt : '+' + amt} 적용!`, 'success');
+        renderAll();
       };
       $('calcApplyCharDmgBtn').onclick = () => applyCalcToChar(-1);
       $('calcApplyCharHealBtn').onclick = () => applyCalcToChar(1);
@@ -2908,8 +3676,8 @@
         e.preventDefault();
         const text = $('chatInput').value.trim();
         if (!text) return;
-        const ch = characters.find((c) => c.id === activeCharId);
-        const isBossActor = activeCharId === 'BOSS';
+        const ch = characters.find((c) => c.id === activeCharId && isMyChar(c));
+        const isBossActor = activeCharId === 'BOSS' && mode === 'gm';
         const sender = ch ? ch.name : (isBossActor ? (roomData.boss.name || 'BOSS') : (mode === 'gm' ? 'GM' : '관전자'));
         const avatar = ch ? ch.avatar : (isBossActor ? roomData.boss.avatar : '');
         roomData.chats.push({ sender, avatar, text, time: formatTime() });
@@ -2918,7 +3686,7 @@
         renderChat();
       };
 
-      // 캐릭터 저장소 이벤트
+      // 내 캐릭터 저장소 이벤트
       $('newCharBtn').onclick = () => {
         editingChar = createBlankChar();
         renderRepoList();
@@ -2959,6 +3727,12 @@
       };
       $('saveCharBtn').onclick = () => {
         if (!editingChar) return;
+        if (editingChar.ownerId && !isMyChar(editingChar)) {
+          return toast('본인이 만든 캐릭터만 수정할 수 있습니다.', 'warn');
+        }
+        editingChar.ownerId = localUserId;
+        editingChar.ownerLocalId = localUserId;
+        if (cloudUserId) editingChar.ownerCloudId = cloudUserId;
         editingChar.name = (editingChar.name || '').trim() || '이름 없음';
         const maxHp = Math.max(1, Number(editingChar.maxHp) || 100);
         editingChar.maxHp = maxHp;
@@ -2966,12 +3740,19 @@
         if (idx === -1) {
           editingChar.curHp = maxHp;
           characters.push(JSON.parse(JSON.stringify(editingChar)));
+        } else if (!isMyChar(characters[idx])) {
+          editingChar.id = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+          editingChar.curHp = maxHp;
+          characters.push(JSON.parse(JSON.stringify(editingChar)));
         } else {
           const prevCur = characters[idx].curHp ?? maxHp;
           editingChar.curHp = Math.min(maxHp, prevCur);
           characters[idx] = JSON.parse(JSON.stringify(editingChar));
         }
-        if (!activeCharId) activeCharId = editingChar.id;
+        syncCharToPersonalRepo(editingChar);
+        if (!activeCharId || !characters.some((c) => c.id === activeCharId && isMyChar(c))) {
+          activeCharId = editingChar.id;
+        }
         saveCharsOnly();
         renderRepoList();
         if (mode) renderAll();
@@ -2979,14 +3760,21 @@
       };
       $('deleteCharBtn').onclick = () => {
         if (!editingChar) return;
-        characters = characters.filter((c) => c.id !== editingChar.id);
-        if (activeCharId === editingChar.id) activeCharId = null;
-        editingChar = characters[0] ? JSON.parse(JSON.stringify(characters[0])) : createBlankChar();
+        if (editingChar.ownerId && !isMyChar(editingChar)) {
+          return toast('본인이 만든 캐릭터만 삭제할 수 있습니다.', 'warn');
+        }
+        const delId = editingChar.id;
+        characters = characters.filter((c) => !(c.id === delId && isMyChar(c)));
+        myPersonalRepo = myPersonalRepo.filter((c) => c.id !== delId);
+        saveMyPersonalRepo();
+        if (activeCharId === delId) activeCharId = null;
+        const myChars = characters.filter(isMyChar);
+        editingChar = myChars[0] ? JSON.parse(JSON.stringify(myChars[0])) : createBlankChar();
         saveCharsOnly();
         renderRepoList();
         renderRepoEditor();
         if (mode) renderAll();
-        toast('캐릭터 삭제 완료', 'info');
+        toast('내 캐릭터 삭제 완료', 'info');
       };
 
       // 보스 저장소 이벤트
@@ -3067,6 +3855,7 @@
       loadLocal();
       renderStartIcons();
       renderOpenRoomList();
+      renderTurnSoundBtn();
       applyTheme(safeGetItem(THEME_KEY) || 'black-blue');
     })();
   </script>
