@@ -2302,19 +2302,19 @@
         const calcTargetSel = $('calcTargetCharSelect');
         if (calcTargetSel) {
           const prevCalcTarget = calcTargetSel.value;
-          const controllableChars = mode === 'gm' ? characters : myChars;
-          if (!controllableChars.length) {
+          const allChars = characters;
+          if (!allChars.length) {
             calcTargetSel.innerHTML = `<option value="">적용 가능한 캐릭터 없음</option>`;
           } else {
-            calcTargetSel.innerHTML = controllableChars.map((c) => {
+            calcTargetSel.innerHTML = allChars.map((c) => {
               const cur = Math.max(0, Number(c.curHp ?? c.maxHp) || 0);
               const statusTag = cur <= 0 ? ' · 행동불가' : '';
               return `<option value="${c.id}">${c.name} (${cur}/${c.maxHp}${statusTag})</option>`;
             }).join('');
-            if (activeCharId && activeCharId !== 'BOSS' && controllableChars.some((c) => c.id === activeCharId)) {
-              calcTargetSel.value = activeCharId;
-            } else if (prevCalcTarget && controllableChars.some((c) => c.id === prevCalcTarget)) {
+            if (prevCalcTarget && allChars.some((c) => c.id === prevCalcTarget)) {
               calcTargetSel.value = prevCalcTarget;
+            } else if (activeCharId && activeCharId !== 'BOSS' && allChars.some((c) => c.id === activeCharId)) {
+              calcTargetSel.value = activeCharId;
             }
           }
         }
@@ -3637,9 +3637,6 @@
         const targetId = $('calcTargetCharSelect').value;
         const ch = characters.find((c) => c.id === targetId);
         if (!ch) return toast('적용할 캐릭터가 없습니다.', 'warn');
-        if (mode !== 'gm' && !isMyChar(ch)) {
-          return toast('본인의 캐릭터에만 체력을 반영할 수 있습니다.', 'warn');
-        }
         if (isCharIncapacitated(ch) && mode !== 'gm') {
           return toast('행동불가(HP 0) 캐릭터의 부활은 GM 전용 기능입니다.', 'warn');
         }
