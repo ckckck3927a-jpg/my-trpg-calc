@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRPG 온라인 전투 계산기</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-3px); }
+    }
+    .animate-shake { animation: shake 0.3s ease-in-out; }
+
+    /* ===== 8가지 테마 시스템 ===== */
+    :root, [data-theme="black-blue"] {
+      --t-bg: #000000;
+      --t-card: #0b1220;
+      --t-input: #050a14;
+      --t-border: #1e3a5f;
+      --t-text: #e2e8f0;
+      --t-muted: #94a3b8;
+      --t-accent: #3b82f6;
+      --t-accent-text: #ffffff;
+    }
+    [data-theme="black-red"] {
+      --t-bg: #000000;
+      --t-card: #160c0f;
+      --t-input: #0a0507;
+      --t-border: #5c1f2e;
+      --t-text: #ffe4e6;
+      --t-muted: #fda4af;
+      --t-accent: #ef4444;
+      --t-accent-text: #ffffff;
+    }
+    [data-theme="black-green"] {
+      --t-bg: #000000;
+      --t-card: #081510;
+      --t-input: #040a07;
+      --t-border: #14532d;
+      --t-text: #dcfce7;
+      --t-muted: #86efac;
+      --t-accent: #22c55e;
+      --t-accent-text: #052e16;
+    }
+    [data-theme="black-white"] {
+      --t-bg: #000000;
+      --t-card: #111111;
+      --t-input: #080808;
+      --t-border: #3f3f46;
+      --t-text: #f4f4f5;
+      --t-muted: #a1a1aa;
+      --t-accent: #ffffff;
+      --t-accent-text: #000000;
+    }
+    [data-theme="white-blue"] {
+      --t-bg: #f0f6ff;
+      --t-card: #ffffff;
+      --t-input: #f8fafc;
+      --t-border: #bfdbfe;
+      --t-text: #0f172a;
+      --t-muted: #475569;
+      --t-accent: #2563eb;
+      --t-accent-text: #ffffff;
+    }
+    [data-theme="white-red"] {
+      --t-bg: #fff5f5;
+      --t-card: #ffffff;
+      --t-input: #fffafb;
+      --t-border: #fecaca;
+      --t-text: #1f2937;
+      --t-muted: #6b7280;
+      --t-accent: #dc2626;
+      --t-accent-text: #ffffff;
+    }
+    [data-theme="white-green"] {
+      --t-bg: #f0fdf4;
+      --t-card: #ffffff;
+      --t-input: #f7fef9;
+      --t-border: #bbf7d0;
+      --t-text: #14532d;
+      --t-muted: #3f6212;
+      --t-accent: #16a34a;
+      --t-accent-text: #ffffff;
+    }
+    [data-theme="white-black"] {
+      --t-bg: #f4f4f5;
+      --t-card: #ffffff;
+      --t-input: #fafafa;
+      --t-border: #d4d4d8;
+      --t-text: #09090b;
+      --t-muted: #52525b;
+      --t-accent: #09090b;
+      --t-accent-text: #ffffff;
+    }
+
+    body, #startupScreen {
+      background-color: var(--t-bg) !important;
+      color: var(--t-text) !important;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .bg-slate-900, .bg-slate-900\/70 {
+      background-color: var(--t-card) !important;
+    }
+    .bg-slate-950, .bg-slate-950\/60, .bg-slate-950\/70 {
+      background-color: var(--t-input) !important;
+    }
+    .border-slate-800, .border-slate-700, .border-purple-500\/30 {
+      border-color: var(--t-border) !important;
+    }
+    .text-white, .text-slate-200 {
+      color: var(--t-text) !important;
+    }
+    .text-slate-400, .text-slate-500 {
+      color: var(--t-muted) !important;
+    }
+    #rollBtn, #useBossSkillBtn, #saveCharBtn {
+      background: var(--t-accent) !important;
+      color: var(--t-accent-text) !important;
+      border-color: var(--t-accent) !important;
+    }
+    .theme-btn.active {
+      border-color: var(--t-accent) !important;
+      box-shadow: 0 0 0 2px var(--t-accent);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-200 pb-10">
+
+  <!-- 토스트 알림 (alert 대체) -->
+  <div id="toast" class="fixed top-4 right-4 z-[80] hidden transition-all duration-300 opacity-0 translate-y-[-8px]">
+    <div id="toastBox" class="px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl backdrop-blur-md"></div>
+  </div>
+
+  <!-- 1. 시작 화면 -->
+  <div id="startupScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-black p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-6 my-auto">
+      <div class="text-center space-y-2">
+        <div id="startLogoBox" class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-2xl overflow-hidden">🎲</div>
+        <h1 class="text-2xl font-extrabold text-white tracking-tight">TRPG 온라인 전투 계산기</h1>
+        <p class="text-xs text-slate-400">방 코드를 입력하고 플레이어 또는 GM 모드로 입장하세요.</p>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="roomCodeInput" class="block text-xs font-bold text-slate-300">방 코드</label>
+        <input id="roomCodeInput" type="text" value="ROOM-01"
+          class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm font-mono font-bold text-white outline-none uppercase" />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="joinPlayerBtn" type="button"
+          class="p-4 rounded-2xl bg-slate-800/80 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400 transition text-left space-y-1.5">
+          <div id="startPlayerIconBox" class="w-9 h-9 rounded-xl bg-slate-950/60 border border-slate-700/70 flex items-center justify-center text-xl overflow-hidden">🗡️</div>
+          <div class="text-sm font-extrabold text-white">플레이어 모드</div>
+          <div class="text-[11px] text-slate-400">캐릭터 선택, 스킬 사용, 주사위 굴림</div>
+        </button>
+        <button id="joinGmBtn" type="button"
+          class="p-4 rounded-2xl bg-slate-800/80 hover:bg-purple-500/15 border border-slate-700 hover:border-purple-400 transition text-left space-y-1.5">
+          <div id="startGmIconBox" class="w-9 h-9 rounded-xl bg-slate-950/60 border border-slate-700/70 flex items-center justify-center text-xl overflow-hidden">👑</div>
+          <div class="text-sm font-extrabold text-white">GM 모드</div>
+          <div class="text-[11px] text-slate-400">보스 관리, 보스 스킬, 배경/HP 제어</div>
+        </button>
+      </div>
+
+      <div class="pt-3 border-t border-slate-800 grid grid-cols-2 gap-2">
+        <button id="startOpenRepoBtn" type="button"
+          class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300 transition">
+          👤 캐릭터 저장소
+        </button>
+        <button id="startOpenDictBtn" type="button"
+          class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 transition">
+          ✨ 상태이상 사전
+        </button>
+      </div>
+
+      <!-- 테마 선택 (8종) -->
+      <div class="pt-3 border-t border-slate-800 space-y-2">
+        <div class="text-[11px] font-bold text-slate-400 text-center">🎨 인터페이스 테마</div>
+        <div id="themeSelectorGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] font-bold">
+          <button type="button" data-theme-pick="white-blue" class="theme-btn px-2 py-1.5 rounded-lg border border-blue-300 bg-white text-blue-600">화이트-블루</button>
+          <button type="button" data-theme-pick="white-red" class="theme-btn px-2 py-1.5 rounded-lg border border-red-300 bg-white text-red-600">화이트-레드</button>
+          <button type="button" data-theme-pick="white-green" class="theme-btn px-2 py-1.5 rounded-lg border border-green-300 bg-white text-green-600">화이트-그린</button>
+          <button type="button" data-theme-pick="white-black" class="theme-btn px-2 py-1.5 rounded-lg border border-zinc-400 bg-white text-zinc-900">화이트-블랙</button>
+          <button type="button" data-theme-pick="black-blue" class="theme-btn px-2 py-1.5 rounded-lg border border-blue-500 bg-black text-blue-400">블랙-블루</button>
+          <button type="button" data-theme-pick="black-red" class="theme-btn px-2 py-1.5 rounded-lg border border-red-500 bg-black text-red-400">블랙-레드</button>
+          <button type="button" data-theme-pick="black-green" class="theme-btn px-2 py-1.5 rounded-lg border border-green-500 bg-black text-green-400">블랙-그린</button>
+          <button type="button" data-theme-pick="black-white" class="theme-btn px-2 py-1.5 rounded-lg border border-zinc-400 bg-black text-white">블랙-화이트</button>
+        </div>
+      </div>
+
+      <!-- 시작 화면 아이콘 이미지 커스터마이징 -->
+      <div class="pt-2 border-t border-slate-800/80">
+        <button id="toggleStartIconCfgBtn" type="button" class="w-full text-[11px] font-bold text-slate-400 hover:text-cyan-300 transition">
+          🖼 시작 화면 아이콘 이미지 직접 넣기 ▾
+        </button>
+        <div id="startIconCfgPanel" class="hidden mt-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
+            <span class="text-slate-300 font-bold">상단 로고</span>
+            <div class="flex items-center gap-1.5">
+              <label class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 cursor-pointer font-bold">
+                업로드
+                <input id="startLogoFileInput" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button type="button" data-clear-icon="logo" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-rose-300">초기화</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
+            <span class="text-slate-300 font-bold">플레이어 아이콘</span>
+            <div class="flex items-center gap-1.5">
+              <label class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 cursor-pointer font-bold">
+                업로드
+                <input id="startPlayerIconFileInput" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button type="button" data-clear-icon="player" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-rose-300">초기화</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
+            <span class="text-slate-300 font-bold">GM 아이콘</span>
+            <div class="flex items-center gap-1.5">
+              <label class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 cursor-pointer font-bold">
+                업로드
+                <input id="startGmIconFileInput" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button type="button" data-clear-icon="gm" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-rose-300">초기화</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 메인 앱 쉘 -->
+  <div id="appShell" class="hidden max-w-6xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
+
+    <!-- 헤더 -->
+    <header class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-base sm:text-lg font-extrabold text-white">TRPG 온라인</h1>
+        <span id="roomBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">ROOM-01</span>
+        <span id="modeBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full border">플레이어</span>
+        <span id="syncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-400">로컬</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="openRepoBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300">👤 저장소</button>
+        <button id="openDictBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300">✨ 상태이상</button>
+        <button id="switchModeBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">모드 전환</button>
+        <button id="goHomeBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">🏠 홈으로</button>
+      </div>
+    </header>
+
+    <!-- 보스 패널 -->
+    <section class="bg-slate-900 border border-purple-500/30 rounded-2xl p-4 sm:p-5 space-y-3 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40 shrink-0">BOSS</span>
+          <span id="bossNameDisplay" class="text-lg font-extrabold text-white truncate">보스 미설정</span>
+          <input id="bossNameInput" type="text" placeholder="보스 이름 입력" class="hidden gm-only flex-1 max-w-xs bg-slate-950 border border-slate-700 focus:border-purple-400 rounded-lg px-2.5 py-1 text-sm font-bold text-white outline-none" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2 gm-only hidden">
+          <label class="text-[11px] text-slate-400">현재 HP</label>
+          <input id="bossCurHpInput" type="number" min="0" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono font-bold text-emerald-300 text-right outline-none" />
+          <label class="text-[11px] text-slate-400">최대 HP</label>
+          <input id="bossMaxHpInput" type="number" min="1" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono font-bold text-slate-200 text-right outline-none" />
+          <button id="bossResetHpBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-cyan-300">HP 초기화</button>
+          <button id="bossUndoBtn" type="button" disabled class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[11px] font-bold text-amber-300 disabled:opacity-40">되돌리기</button>
+        </div>
+      </div>
+
+      <!-- 보스 HP 바 -->
+      <div class="relative w-full h-7 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+        <div id="bossHpBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        <div id="bossHpText" class="absolute inset-0 flex items-center justify-center text-xs font-mono font-bold text-white drop-shadow">보스 HP 미설정</div>
+      </div>
+
+      <!-- 보스 상태이상 배지 -->
+      <div id="bossStatusList" class="flex flex-wrap gap-1.5 min-h-[22px]"></div>
+
+      <!-- GM 보스 스킬 드로어 -->
+      <div class="gm-only hidden pt-3 border-t border-slate-800 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-rose-300">⚔️ GM 보스 스킬 사용</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="bossTargetSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white outline-none"></select>
+            <select id="bossSkillSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white outline-none"></select>
+            <button id="useBossSkillBtn" type="button" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">보스 스킬 발동</button>
+          </div>
+        </div>
+        <form id="addBossSkillForm" class="flex flex-wrap items-center gap-1.5">
+          <input id="newBossSkillName" type="text" placeholder="보스 스킬 이름" class="flex-1 min-w-[140px] bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white outline-none" required />
+          <label class="text-[11px] text-slate-400">기본</label>
+          <input id="newBossSkillBase" type="number" min="0" value="10" class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-white outline-none" />
+          <select id="newBossSkillDice" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-cyan-300 outline-none">
+            <option value="0">d0</option>
+            <option value="6" selected>d6</option>
+            <option value="10">d10</option>
+            <option value="12">d12</option>
+            <option value="20">d20</option>
+          </select>
+          <button type="submit" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">+ 스킬 추가</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 배경 이미지 배너 (사진 원본 크기에 맞춰 자동 조절) -->
+    <section id="sceneBgSection" class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+      <div id="sceneBgDisplay" class="relative w-full min-h-[7rem] flex items-center justify-center bg-slate-950/60">
+        <img id="sceneBgImg" src="" alt="전투 배경" class="hidden w-full h-auto block" />
+        <div id="sceneBgEmpty" class="text-xs text-slate-500 py-6">배경 이미지가 설정되지 않았습니다.</div>
+      </div>
+      <div class="gm-only hidden p-2.5 border-t border-slate-800 flex flex-wrap items-center gap-2 bg-slate-900">
+        <input id="sceneBgUrlInput" type="text" placeholder="배경 이미지 URL 입력" class="flex-1 min-w-[160px] bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none" />
+        <label class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300 cursor-pointer">
+          파일 업로드
+          <input id="sceneBgFileInput" type="file" accept="image/*" class="hidden" />
+        </label>
+        <button id="sceneBgClearBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 border border-slate-700 text-xs font-bold text-rose-300">제거</button>
+      </div>
+    </section>
+
+    <!-- 민첩 순서 바 -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-extrabold text-cyan-300">⚡ 민첩 순서</span>
+        <button id="nextTurnBtn" type="button" class="gm-only hidden px-2.5 py-1 rounded-lg bg-cyan-600/20 border border-cyan-500/40 text-cyan-200 text-[11px] font-bold">다음 턴 ▶</button>
+      </div>
+      <div id="turnOrderBar" class="flex flex-wrap gap-2"></div>
+    </section>
+
+    <!-- 플레이어 체력 바 (민첩 순서 바로 아래) -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-extrabold text-rose-300">❤️ 플레이어 체력</span>
+        <button id="resetPartyHpBtn" type="button" class="gm-only hidden px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold">전체 체력 초기화</button>
+      </div>
+      <div id="partyHpBarList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+    </section>
+
+    <!-- 소환수 패널 -->
+    <section id="summonSection" class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-extrabold text-cyan-200">🐾 소환수</span>
+        <span class="text-[11px] text-slate-400">스킬의 [소환(소환수)] 용도로 소환됩니다.</span>
+      </div>
+      <div id="summonList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+    </section>
+
+    <!-- 메인 2단 그리드: 좌측 전투 / 우측 로그 & 채팅 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- 좌측: 캐릭터/스킬/주사위 -->
+      <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="charSelect" class="text-xs font-bold text-slate-300">1. 내 캐릭터 선택</label>
+            <button id="quickAddCharBtn" type="button" class="text-[11px] font-bold text-cyan-300 hover:underline">+ 캐릭터 만들기</button>
+          </div>
+          <select id="charSelect" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2.5 text-sm font-bold text-white outline-none"></select>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-xs font-bold text-slate-300">2. 스킬 선택</label>
+          <div id="skillGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- 아군 치료/버프 대상 선택 -->
+        <div id="allyTargetBox" class="hidden space-y-1">
+          <label for="allyTargetSelect" class="text-xs font-bold text-emerald-300">💚 치료/버프 대상 아군</label>
+          <select id="allyTargetSelect" class="w-full bg-slate-950 border border-emerald-500/40 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none"></select>
+        </div>
+
+        <!-- 스택형 카운터 -->
+        <div id="stackBox" class="hidden flex items-center justify-between bg-purple-950/30 border border-purple-500/40 rounded-xl px-4 py-2.5">
+          <div>
+            <div class="text-xs font-bold text-purple-200">현재 스택</div>
+            <div id="stackBonusPreview" class="text-[11px] font-mono text-purple-300">추가 +0</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="stackMinusBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-base font-bold text-white">−</button>
+            <span id="stackValueText" class="w-8 text-center font-mono text-lg font-extrabold text-purple-200">0</span>
+            <button id="stackPlusBtn" type="button" class="w-8 h-8 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 border border-purple-400/50 text-base font-bold text-purple-100">+</button>
+          </div>
+        </div>
+
+        <!-- 주사위 굴리기 -->
+        <div class="space-y-2 pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-bold text-slate-300">3. 주사위 굴리기</label>
+            <select id="diceTypeSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-cyan-300 outline-none">
+              <option value="20" selected>d20</option>
+              <option value="12">d12</option>
+              <option value="10">d10</option>
+              <option value="6">d6</option>
+              <option value="100">d100</option>
+            </select>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="manualDiceInput" type="number" placeholder="GM 직접 입력 (선택)" class="hidden gm-only flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-mono text-white outline-none" />
+            <button id="rollBtn" type="button" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-sm shadow-lg transition">
+              🎲 주사위 굴리고 실행
+            </button>
+          </div>
+        </div>
+
+        <!-- 결과 배너 -->
+        <div id="resultBanner" class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-1">
+          <div class="flex items-center justify-between">
+            <span id="resultBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">대기</span>
+          </div>
+          <div id="resultHeadline" class="text-sm font-extrabold text-slate-200">캐릭터와 스킬을 선택해 실행하세요.</div>
+          <div id="resultFormula" class="text-xs font-mono text-slate-400">공식: (스텟 - 주사위) + 스킬 효과</div>
+        </div>
+      </div>
+
+      <!-- 우측: 전투 로그 + 실시간 채팅 -->
+      <div class="lg:col-span-5 flex flex-col gap-4">
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold text-emerald-300">📜 전투 로그</h2>
+            <button id="clearLogBtn" type="button" class="gm-only hidden text-[11px] text-slate-400 hover:text-rose-400">비우기</button>
+          </div>
+          <div id="logList" class="space-y-1.5 max-h-52 overflow-y-auto pr-1 text-xs"></div>
+        </section>
+
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5 flex-1">
+          <h2 class="text-xs font-extrabold text-cyan-300">💬 실시간 채팅</h2>
+          <div id="chatList" class="space-y-2 max-h-56 overflow-y-auto pr-1 text-xs flex-1"></div>
+          <form id="chatForm" class="flex gap-1.5 pt-2 border-t border-slate-800">
+            <input id="chatInput" type="text" placeholder="메시지 입력..." class="flex-1 bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">전송</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- 캐릭터 선택 팝업 (입장 시 미선택일 때) -->
+  <div id="charSelectModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4 shadow-2xl">
+      <div>
+        <h3 class="text-base font-extrabold text-white">어떤 캐릭터로 플레이하시겠어요?</h3>
+        <p class="text-xs text-slate-400 mt-0.5">아래에서 캐릭터를 선택하거나 새로 만들어 주세요.</p>
+      </div>
+      <div id="charSelectModalList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
+        <button id="modalCreateCharBtn" type="button" class="flex-1 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">+ 새 캐릭터 만들기</button>
+        <button id="modalSpectateBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold">관전 (선택 안 함)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 캐릭터 저장소 모달 -->
+  <div id="repoModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3 sm:p-5">
+    <div class="w-full max-w-3xl max-h-[92vh] flex flex-col bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="text-base font-extrabold text-white">👤 캐릭터 저장소</h2>
+        <button id="closeRepoBtn" type="button" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1">닫기 ✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+        <!-- 좌측: 목록 -->
+        <div class="md:col-span-4 space-y-2">
+          <button id="newCharBtn" type="button" class="w-full py-2 rounded-xl bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/40 text-cyan-200 text-xs font-bold">+ 새 캐릭터</button>
+          <div id="repoCharList" class="space-y-1.5 max-h-96 overflow-y-auto"></div>
+        </div>
+
+        <!-- 우측: 편집기 -->
+        <div id="repoEditor" class="md:col-span-8 space-y-4">
+          <!-- 프로필 이미지 & 기본 정보 -->
+          <div class="flex flex-wrap items-center gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+            <img id="editCharAvatarPreview" src="https://placehold.co/64x64/1e293b/94a3b8?text=IMG" alt="프로필" class="w-14 h-14 rounded-full object-cover border border-slate-700 shrink-0" />
+            <div class="flex-1 min-w-[160px] space-y-1.5">
+              <div class="flex flex-wrap gap-1.5">
+                <input id="editCharName" type="text" placeholder="캐릭터 이름" class="flex-1 min-w-[120px] bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none" />
+                <div class="flex items-center gap-1">
+                  <label class="text-[11px] text-rose-300 font-bold">최대 HP</label>
+                  <input id="editCharMaxHp" type="number" min="1" value="100" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-rose-200 outline-none" />
+                </div>
+              </div>
+              <div id="avatarEditWrap" class="flex flex-wrap items-center gap-1.5">
+                <input id="editCharAvatarUrl" type="text" placeholder="프로필 이미지 URL" class="flex-1 min-w-[120px] bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white outline-none" />
+                <label class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-cyan-300 cursor-pointer">
+                  업로드
+                  <input id="editCharAvatarFile" type="file" accept="image/*" class="hidden" />
+                </label>
+                <button id="editCharAvatarClear" type="button" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] text-rose-300">제거</button>
+              </div>
+              <div id="avatarLockMsg" class="hidden text-[10px] text-amber-300">※ 캐릭터 이미지는 소유자 또는 GM만 변경할 수 있습니다.</div>
+            </div>
+          </div>
+
+          <!-- 스텟 + d15 랜덤 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-cyan-300">스텟 (d15: 1~15)</span>
+              <div class="flex gap-1.5">
+                <button id="rollAllStatsBtn" type="button" class="px-2 py-1 rounded-lg bg-purple-600/25 border border-purple-500/40 text-[11px] font-bold text-purple-200">🎲 전체 d15</button>
+                <button id="addStatBtn" type="button" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-200">+ 스텟 추가</button>
+              </div>
+            </div>
+            <div id="editStatsList" class="space-y-1.5"></div>
+          </div>
+
+          <!-- 보유 스킬 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-300">보유 스킬</span>
+              <button id="addEditSkillBtn" type="button" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-amber-200">+ 스킬 추가</button>
+            </div>
+            <div id="editSkillsList" class="space-y-2"></div>
+          </div>
+
+          <!-- 저장소 내 빠른 상태이상 제작 -->
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
+            <div class="text-xs font-bold text-emerald-300">+ 새 상태이상 제작 (제작 즉시 위 스킬에 연결 가능)</div>
+            <div class="grid grid-cols-12 gap-1.5 items-center">
+              <input id="qStIcon" type="text" value="✨" class="col-span-2 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-center text-white outline-none" />
+              <input id="qStName" type="text" placeholder="이름 (예: 동상, 출혈)" class="col-span-5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white outline-none" />
+              <select id="qStColor" class="col-span-3 bg-slate-900 border border-slate-700 rounded-lg px-1 py-1 text-xs text-white outline-none">
+                <option value="red">빨강</option>
+                <option value="orange">주황</option>
+                <option value="green">초록</option>
+                <option value="blue">파랑</option>
+                <option value="purple">보라</option>
+              </select>
+              <div class="col-span-2 flex items-center gap-0.5">
+                <input id="qStDur" type="number" min="1" value="1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 text-xs font-mono text-white text-center outline-none" />
+                <span class="text-[10px] text-slate-400">회</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-12 gap-1.5 items-center">
+              <select id="qStEffect" class="col-span-4 bg-slate-900 border border-slate-700 rounded-lg px-1 py-1 text-[11px] text-white outline-none">
+                <option value="none">표시 전용</option>
+                <option value="stun">행동 불가 (동상/기절)</option>
+                <option value="dot">지속 피해 (출혈/독)</option>
+              </select>
+              <select id="qStTrigger" class="col-span-4 bg-slate-900 border border-slate-700 rounded-lg px-1 py-1 text-[11px] text-white outline-none">
+                <option value="boss_turn">보스 행동 시</option>
+                <option value="player_turn">플레이어 행동 시</option>
+              </select>
+              <div id="qStDmgWrap" class="col-span-4 hidden flex items-center gap-1">
+                <span class="text-[10px] text-rose-300 font-bold whitespace-nowrap">피해</span>
+                <input id="qStDmg" type="number" min="0" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 text-xs font-mono text-rose-300 outline-none" />
+              </div>
+            </div>
+            <div class="flex gap-1.5">
+              <input id="qStDesc" type="text" placeholder="효과 설명 (예: 보스 행동 불가)" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white outline-none" />
+              <button id="qStAddBtn" type="button" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">+ 추가</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3.5 border-t border-slate-800 flex items-center justify-between gap-2">
+        <button id="deleteCharBtn" type="button" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-bold">캐릭터 삭제</button>
+        <button id="saveCharBtn" type="button" class="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 상태이상 사전 모달 -->
+  <div id="statusDictModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg max-h-[88vh] flex flex-col bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="text-base font-extrabold text-amber-300">✨ 상태이상 사전</h2>
+        <button id="closeDictBtn" type="button" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1">닫기 ✕</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <form id="addStatusForm" class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="grid grid-cols-12 gap-1.5 items-center">
+            <input id="stIconInput" type="text" value="🔥" class="col-span-2 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-center text-white outline-none" />
+            <input id="stNameInput" type="text" placeholder="상태이상 이름" required class="col-span-5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white outline-none" />
+            <select id="stColorInput" class="col-span-3 bg-slate-900 border border-slate-700 rounded-lg px-1 py-1.5 text-xs text-white outline-none">
+              <option value="red">빨강</option>
+              <option value="orange">주황</option>
+              <option value="green">초록</option>
+              <option value="blue">파랑</option>
+              <option value="purple">보라</option>
+            </select>
+            <div class="col-span-2 flex items-center gap-0.5">
+              <input id="stDurInput" type="number" min="1" value="1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-1 py-1.5 text-xs font-mono text-white text-center outline-none" />
+              <span class="text-[10px] text-slate-400">회</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-12 gap-1.5 items-center">
+            <select id="stEffectInput" class="col-span-4 bg-slate-900 border border-slate-700 rounded-lg px-1 py-1.5 text-[11px] text-white outline-none">
+              <option value="none">표시 전용</option>
+              <option value="stun">행동 불가 (동상/기절)</option>
+              <option value="dot">지속 피해 (출혈/독)</option>
+            </select>
+            <select id="stTriggerInput" class="col-span-4 bg-slate-900 border border-slate-700 rounded-lg px-1 py-1.5 text-[11px] text-white outline-none">
+              <option value="boss_turn">보스 행동 시</option>
+              <option value="player_turn">플레이어 행동 시</option>
+            </select>
+            <div id="stDmgWrap" class="col-span-4 hidden flex items-center gap-1">
+              <span class="text-[10px] text-rose-300 font-bold whitespace-nowrap">피해</span>
+              <input id="stDmgInput" type="number" min="0" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1.5 text-xs font-mono text-rose-300 outline-none" />
+            </div>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="stDescInput" type="text" placeholder="효과 설명 (예: 1턴간 행동 불가)" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white outline-none" />
+            <button type="submit" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">+ 추가</button>
+          </div>
+        </form>
+        <div id="statusDictList" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const EXTERNAL_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCr6wFm1-JNS8H3LpQjCMHHMQu09p62Hgk",
+      authDomain: "my-trpg-calc.firebaseapp.com",
+      projectId: "my-trpg-calc",
+      storageBucket: "my-trpg-calc.firebasestorage.app",
+      messagingSenderId: "267416883790",
+      appId: "1:267416883790:web:6d52f9b0c5f0346fa5691f",
+      measurementId: "G-ZLSCTQZ298"
+    };
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'my-trpg-calc';
+    window.__TRPG_CLOUD__ = { ready: false, db: null, auth: null, user: null, appId, doc, setDoc, onSnapshot };
+
+    (async () => {
+      try {
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+          ? JSON.parse(__firebase_config)
+          : EXTERNAL_FIREBASE_CONFIG;
+        if (!firebaseConfig) return;
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        window.__TRPG_CLOUD__.db = db;
+        window.__TRPG_CLOUD__.auth = auth;
+        window.__TRPG_CLOUD__.user = auth.currentUser;
+        window.__TRPG_CLOUD__.ready = true;
+        window.dispatchEvent(new CustomEvent('trpg-cloud-ready'));
+      } catch (err) {
+        console.warn('실시간 동기화 연결 실패(로컬 모드로 동작):', err);
+      }
+    })();
+  </script>
+  <script>
+    (function () {
+      'use strict';
+
+      const $ = (id) => document.getElementById(id);
+      const ROOM_PREFIX = 'trpg_online_room_v2_';
+      const CHARS_PREFIX = 'trpg_online_chars_v2_';
+      const USER_ID_KEY = 'trpg_online_uid_v2';
+      const UI_ICONS_KEY = 'trpg_online_ui_icons_v1';
+      const THEME_KEY = 'trpg_online_theme_v1';
+
+      function applyTheme(themeId) {
+        const valid = ['white-blue', 'white-red', 'white-green', 'white-black', 'black-blue', 'black-red', 'black-green', 'black-white'];
+        const chosen = valid.includes(themeId) ? themeId : 'black-blue';
+        document.documentElement.setAttribute('data-theme', chosen);
+        try { localStorage.setItem(THEME_KEY, chosen); } catch (e) {}
+        document.querySelectorAll('[data-theme-pick]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.themePick === chosen);
+        });
+      }
+
+      let userId = '';
+      try {
+        userId = localStorage.getItem(USER_ID_KEY) || ('u_' + Math.random().toString(36).slice(2, 10));
+        localStorage.setItem(USER_ID_KEY, userId);
+      } catch (e) {
+        userId = 'u_' + Math.random().toString(36).slice(2, 10);
+      }
+
+      let uiIcons = { logo: '', player: '', gm: '' };
+      try {
+        const savedIcons = JSON.parse(localStorage.getItem(UI_ICONS_KEY) || '{}');
+        if (savedIcons && typeof savedIcons === 'object') uiIcons = { ...uiIcons, ...savedIcons };
+      } catch (e) {}
+
+      function renderStartIcons() {
+        const applyIcon = (id, src, fallbackEmoji) => {
+          const el = $(id);
+          if (!el) return;
+          el.innerHTML = src
+            ? `<img src="${src}" alt="" class="w-full h-full object-cover" />`
+            : fallbackEmoji;
+        };
+        applyIcon('startLogoBox', uiIcons.logo, '🎲');
+        applyIcon('startPlayerIconBox', uiIcons.player, '🗡️');
+        applyIcon('startGmIconBox', uiIcons.gm, '👑');
+      }
+
+      function saveStartIcons() {
+        try { localStorage.setItem(UI_ICONS_KEY, JSON.stringify(uiIcons)); } catch (e) {}
+        renderStartIcons();
+      }
+
+      let roomCode = 'ROOM-01';
+      let mode = null; // 'player' | 'gm'
+      let activeCharId = null;
+      let activeSkillId = null;
+      let editingChar = null;
+      let toastTimer = null;
+
+      function defaultRoomData() {
+        return {
+          boss: { name: '', maxHp: 0, curHp: 0, activeStatuses: [] },
+          bossSkills: [],
+          statusDict: [],
+          sceneBg: '',
+          turnIndex: 0,
+          stack: 0,
+          lastBossHp: null,
+          summons: [],
+          logs: [],
+          chats: []
+        };
+      }
+
+      function defaultCharacters() {
+        return [];
+      }
+
+      let roomData = defaultRoomData();
+      let characters = defaultCharacters();
+      let unsubRoom = null;
+      let unsubChars = null;
+      let isRemoteUpdate = false;
+
+      function updateSyncBadge(status) {
+        const el = $('syncBadge');
+        if (!el) return;
+        if (status === 'live') {
+          el.textContent = '● 실시간';
+          el.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300';
+        } else if (status === 'error') {
+          el.textContent = '● 오프라인';
+          el.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300';
+        } else {
+          el.textContent = '로컬';
+          el.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-400';
+        }
+      }
+
+      async function pushRoomToCloud() {
+        const c = window.__TRPG_CLOUD__;
+        if (!c || !c.ready || !c.user || isRemoteUpdate) return;
+        try {
+          const ref = c.doc(c.db, 'artifacts', c.appId, 'public', 'data', 'trpg_rooms', roomCode);
+          await c.setDoc(ref, { payload: JSON.stringify(roomData), updatedAt: Date.now() });
+        } catch (err) {
+          console.error('방 데이터 동기화 실패:', err);
+          updateSyncBadge('error');
+        }
+      }
+
+      async function pushCharsToCloud() {
+        const c = window.__TRPG_CLOUD__;
+        if (!c || !c.ready || !c.user || isRemoteUpdate) return;
+        try {
+          const ref = c.doc(c.db, 'artifacts', c.appId, 'public', 'data', 'trpg_chars', roomCode);
+          await c.setDoc(ref, { payload: JSON.stringify(characters), updatedAt: Date.now() });
+        } catch (err) {
+          console.error('캐릭터 데이터 동기화 실패:', err);
+          updateSyncBadge('error');
+        }
+      }
+
+      function subscribeRoomCloud() {
+        const c = window.__TRPG_CLOUD__;
+        if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+        if (unsubChars) { unsubChars(); unsubChars = null; }
+        if (!c || !c.ready || !c.user || !mode) {
+          updateSyncBadge('local');
+          return;
+        }
+        updateSyncBadge('live');
+        if (c.user.uid) userId = c.user.uid;
+
+        const roomRef = c.doc(c.db, 'artifacts', c.appId, 'public', 'data', 'trpg_rooms', roomCode);
+        const charsRef = c.doc(c.db, 'artifacts', c.appId, 'public', 'data', 'trpg_chars', roomCode);
+
+        unsubRoom = c.onSnapshot(
+          roomRef,
+          (snap) => {
+            if (!snap.exists()) return;
+            try {
+              const raw = snap.data().payload;
+              if (!raw) return;
+              isRemoteUpdate = true;
+              const parsed = JSON.parse(raw);
+              roomData = { ...defaultRoomData(), ...parsed };
+              if (!roomData.boss) roomData.boss = defaultRoomData().boss;
+              if (!Array.isArray(roomData.boss.activeStatuses)) roomData.boss.activeStatuses = [];
+              if (!Array.isArray(roomData.bossSkills)) roomData.bossSkills = [];
+              if (!Array.isArray(roomData.statusDict)) roomData.statusDict = [];
+              if (!Array.isArray(roomData.summons)) roomData.summons = [];
+              if (!Array.isArray(roomData.logs)) roomData.logs = [];
+              if (!Array.isArray(roomData.chats)) roomData.chats = [];
+              renderAll();
+              if (editingChar) renderEditSkills();
+            } finally {
+              isRemoteUpdate = false;
+            }
+          },
+          (err) => {
+            console.error('방 구독 오류:', err);
+            updateSyncBadge('error');
+          }
+        );
+
+        unsubChars = c.onSnapshot(
+          charsRef,
+          (snap) => {
+            if (!snap.exists()) return;
+            try {
+              const raw = snap.data().payload;
+              if (!raw) return;
+              isRemoteUpdate = true;
+              const parsed = JSON.parse(raw);
+              characters = Array.isArray(parsed) ? parsed : [];
+              renderAll();
+              if (!$('repoModal').classList.contains('hidden')) renderRepoList();
+            } finally {
+              isRemoteUpdate = false;
+            }
+          },
+          (err) => {
+            console.error('캐릭터 구독 오류:', err);
+            updateSyncBadge('error');
+          }
+        );
+      }
+
+      window.addEventListener('trpg-cloud-ready', () => {
+        if (mode) subscribeRoomCloud();
+      });
+
+      function saveLocal() {
+        try {
+          localStorage.setItem(ROOM_PREFIX + roomCode, JSON.stringify(roomData));
+          localStorage.setItem(CHARS_PREFIX + roomCode, JSON.stringify(characters));
+        } catch (e) {}
+        pushRoomToCloud();
+        pushCharsToCloud();
+      }
+
+      function loadLocal() {
+        try {
+          const r = localStorage.getItem(ROOM_PREFIX + roomCode);
+          roomData = r ? { ...defaultRoomData(), ...JSON.parse(r) } : defaultRoomData();
+          if (!roomData.boss) roomData.boss = defaultRoomData().boss;
+          if (!Array.isArray(roomData.boss.activeStatuses)) roomData.boss.activeStatuses = [];
+          if (!Array.isArray(roomData.bossSkills)) roomData.bossSkills = [];
+          if (!Array.isArray(roomData.statusDict)) roomData.statusDict = [];
+          if (!Array.isArray(roomData.summons)) roomData.summons = [];
+          if (!Array.isArray(roomData.logs)) roomData.logs = [];
+          if (!Array.isArray(roomData.chats)) roomData.chats = [];
+
+          const c = localStorage.getItem(CHARS_PREFIX + roomCode);
+          characters = c ? JSON.parse(c) : defaultCharacters();
+          if (!Array.isArray(characters)) characters = [];
+        } catch (e) {
+          roomData = defaultRoomData();
+          characters = defaultCharacters();
+        }
+      }
+
+      function toast(msg, tone = 'info') {
+        const el = $('toast');
+        const box = $('toastBox');
+        const colors = {
+          info: 'bg-slate-900 border-cyan-500/50 text-cyan-200',
+          success: 'bg-emerald-950 border-emerald-500/50 text-emerald-200',
+          danger: 'bg-rose-950 border-rose-500/50 text-rose-200',
+          warn: 'bg-amber-950 border-amber-500/50 text-amber-200'
+        };
+        box.className = `px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl backdrop-blur-md ${colors[tone] || colors.info}`;
+        box.textContent = msg;
+        el.classList.remove('hidden');
+        requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-[-8px]'));
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-[-8px]');
+          setTimeout(() => el.classList.add('hidden'), 250);
+        }, 2200);
+      }
+
+      function statusColorClasses(color) {
+        const map = {
+          red: 'bg-rose-500/20 border-rose-500/50 text-rose-300',
+          orange: 'bg-amber-500/20 border-amber-500/50 text-amber-300',
+          green: 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300',
+          blue: 'bg-blue-500/20 border-blue-500/50 text-blue-300',
+          purple: 'bg-purple-500/20 border-purple-500/50 text-purple-300'
+        };
+        return map[color] || map.blue;
+      }
+
+      function formatTime() {
+        return new Date().toLocaleTimeString('ko-KR', { hour12: false, hour: '2-digit', minute: '2-digit' });
+      }
+
+      function compressImage(file, maxW = 600, cb) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            cb(canvas.toDataURL('image/jpeg', 0.8));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function applyModeUI() {
+        const isGm = mode === 'gm';
+        $('roomBadge').textContent = roomCode;
+        $('modeBadge').textContent = isGm ? 'GM 모드' : '플레이어 모드';
+        $('modeBadge').className = isGm
+          ? 'text-[11px] font-bold px-2 py-0.5 rounded-full border bg-purple-500/20 border-purple-400/50 text-purple-200'
+          : 'text-[11px] font-bold px-2 py-0.5 rounded-full border bg-cyan-500/20 border-cyan-400/50 text-cyan-200';
+        document.querySelectorAll('.gm-only').forEach((el) => el.classList.toggle('hidden', !isGm));
+        $('bossNameDisplay').classList.toggle('hidden', isGm);
+        renderAll();
+      }
+
+      function joinRoom(selectedMode) {
+        roomCode = ($('roomCodeInput').value || 'ROOM-01').trim().toUpperCase();
+        mode = selectedMode;
+        activeCharId = null;
+        activeSkillId = null;
+        loadLocal();
+        $('startupScreen').classList.add('hidden');
+        $('appShell').classList.remove('hidden');
+        applyModeUI();
+        subscribeRoomCloud();
+        if (mode === 'player') openCharSelectModal();
+      }
+
+      function renderBoss() {
+        const b = roomData.boss;
+        const hasBoss = Boolean(b.name && b.name.trim()) || b.maxHp > 0;
+        $('bossNameDisplay').textContent = (b.name && b.name.trim()) ? b.name : '보스 미설정 (GM이 설정하세요)';
+        $('bossNameInput').value = b.name || '';
+        $('bossCurHpInput').value = b.curHp || 0;
+        $('bossMaxHpInput').value = b.maxHp || 0;
+        const maxHp = Math.max(0, Number(b.maxHp) || 0);
+        const curHp = Math.max(0, Math.min(maxHp, Number(b.curHp) || 0));
+        const pct = maxHp > 0 ? Math.round((curHp / maxHp) * 100) : 0;
+        const bar = $('bossHpBar');
+        bar.style.width = pct + '%';
+        bar.className = `h-full transition-all duration-300 ${!hasBoss || pct === 0 ? 'bg-slate-700' : pct <= 25 ? 'bg-rose-500' : pct <= 55 ? 'bg-amber-400' : 'bg-emerald-500'}`;
+        $('bossHpText').textContent = maxHp > 0 ? `${curHp} / ${maxHp} (${pct}%)` : '보스 HP 미설정';
+        $('bossUndoBtn').disabled = roomData.lastBossHp === null;
+
+        const stWrap = $('bossStatusList');
+        stWrap.innerHTML = (b.activeStatuses || []).map((st, idx) => {
+          const eff = st.effectType === 'stun' ? '행동불가' : st.effectType === 'dot' ? `피해${st.dmg}` : '';
+          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold ${statusColorClasses(st.color)}">
+            ${st.icon} ${st.name} ${eff ? `(${eff})` : ''} · ${st.remaining}회
+            ${mode === 'gm' ? `<button type="button" data-rm-bs="${idx}" class="ml-0.5 hover:text-white">×</button>` : ''}
+          </span>`;
+        }).join('');
+        stWrap.querySelectorAll('[data-rm-bs]').forEach((btn) => {
+          btn.onclick = () => {
+            roomData.boss.activeStatuses.splice(Number(btn.dataset.rmBs), 1);
+            saveLocal();
+            renderBoss();
+          };
+        });
+      }
+
+      function renderSceneBg() {
+        const img = $('sceneBgImg');
+        const empty = $('sceneBgEmpty');
+        if (roomData.sceneBg) {
+          img.src = roomData.sceneBg;
+          img.classList.remove('hidden');
+          empty.classList.add('hidden');
+        } else {
+          img.classList.add('hidden');
+          empty.classList.remove('hidden');
+        }
+      }
+
+      function getCharAgility(ch) {
+        const st = (ch.stats || []).find((s) => /민첩|속도|agi/i.test(s.name));
+        return st ? Number(st.value) || 0 : 0;
+      }
+
+      function renderTurnOrder() {
+        const wrap = $('turnOrderBar');
+        const list = characters.map((c) => ({ name: c.name, agi: getCharAgility(c), isBoss: false, isSummon: false }));
+        (roomData.summons || []).forEach((s) => {
+          list.push({ name: `🐾 ${s.name}`, agi: Number(s.agi) || 0, isBoss: false, isSummon: true });
+        });
+        if (roomData.boss.name && roomData.boss.name.trim()) {
+          list.push({ name: roomData.boss.name, agi: 0, isBoss: true, isSummon: false });
+        }
+        if (!list.length) {
+          wrap.innerHTML = `<div class="text-xs text-slate-500 py-1">등록된 캐릭터나 보스가 없습니다.</div>`;
+          return;
+        }
+        list.sort((a, b) => b.agi - a.agi);
+        const curIdx = roomData.turnIndex % Math.max(1, list.length);
+        wrap.innerHTML = list.map((item, i) => `
+          <div class="px-3 py-1 rounded-full border text-xs font-bold ${
+            i === curIdx
+              ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+              : item.isBoss
+                ? 'bg-purple-500/10 border-purple-500/30 text-purple-300'
+                : item.isSummon
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                  : 'bg-slate-950 border-slate-800 text-slate-400'
+          }">${i === curIdx ? '▶ ' : ''}${item.isBoss ? '👑 ' : ''}${item.name} ${item.isBoss ? '' : `(${item.agi})`}</div>
+        `).join('');
+      }
+
+      function renderPartyHp() {
+        const wrap = $('partyHpBarList');
+        if (!characters.length) {
+          wrap.innerHTML = `<div class="col-span-full text-xs text-slate-500 py-2">등록된 플레이어 캐릭터가 없습니다.</div>`;
+          return;
+        }
+        wrap.innerHTML = characters.map((c) => {
+          const maxHp = Math.max(1, Number(c.maxHp) || 100);
+          const curHp = Math.max(0, Math.min(maxHp, Number(c.curHp ?? maxHp)));
+          const pct = Math.round((curHp / maxHp) * 100);
+          const buffs = (c.buffs || []).map((bf) => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">${bf.name}</span>`).join('');
+          return `
+            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span class="text-white truncate">${c.name}</span>
+                <span class="font-mono text-rose-300">${curHp}/${maxHp}</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden">
+                <div class="h-full ${pct <= 25 ? 'bg-rose-500' : pct <= 55 ? 'bg-amber-400' : 'bg-emerald-500'} transition-all" style="width:${pct}%"></div>
+              </div>
+              ${buffs ? `<div class="flex flex-wrap gap-1">${buffs}</div>` : ''}
+              ${mode === 'gm' ? `<div class="flex gap-1 pt-0.5">
+                <button type="button" data-php="${c.id}" data-d="-5" class="flex-1 py-0.5 rounded bg-rose-500/15 text-rose-300 text-[10px] font-bold">−5</button>
+                <button type="button" data-php="${c.id}" data-d="5" class="flex-1 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">+5</button>
+              </div>` : ''}
+            </div>
+          `;
+        }).join('');
+        wrap.querySelectorAll('[data-php]').forEach((btn) => {
+          btn.onclick = () => {
+            const ch = characters.find((x) => x.id === btn.dataset.php);
+            if (!ch) return;
+            const maxHp = Math.max(1, Number(ch.maxHp) || 100);
+            ch.curHp = Math.max(0, Math.min(maxHp, (ch.curHp ?? maxHp) + Number(btn.dataset.d)));
+            saveLocal();
+            renderPartyHp();
+          };
+        });
+      }
+
+      function renderSummons() {
+        const wrap = $('summonList');
+        if (!roomData.summons.length) {
+          wrap.innerHTML = `<div class="col-span-full text-xs text-slate-500 py-1">소환된 소환수가 없습니다.</div>`;
+          return;
+        }
+        wrap.innerHTML = roomData.summons.map((s) => {
+          const pct = Math.max(0, Math.min(100, Math.round((s.curHp / Math.max(1, s.maxHp)) * 100)));
+          const atk = Number(s.atk) || 0;
+          const agi = Number(s.agi) || 0;
+          return `
+            <div class="bg-slate-950/70 border border-cyan-500/30 rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span class="text-cyan-200">🐾 ${s.name} <span class="text-[10px] text-slate-400">(${s.owner})</span></span>
+                <button type="button" data-rm-sm="${s.id}" class="text-slate-500 hover:text-rose-400">×</button>
+              </div>
+              <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                <span>공격 ${atk} · 민첩 ${agi}</span>
+                <span>${s.curHp} / ${s.maxHp}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+                <div class="h-full bg-cyan-400 transition-all" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        wrap.querySelectorAll('[data-rm-sm]').forEach((btn) => {
+          btn.onclick = () => {
+            const targetId = btn.dataset.rmSm;
+            roomData.summons = roomData.summons.filter((x) => x.id !== targetId);
+            if (activeCharId === 's:' + targetId) activeCharId = null;
+            saveLocal();
+            renderAll();
+          };
+        });
+      }
+
+      function renderBossSkills() {
+        const tSel = $('bossTargetSelect');
+        const sSel = $('bossSkillSelect');
+        const prevVal = tSel.value;
+        tSel.innerHTML = `<option value="ALL">전체 파티</option>` +
+          `<option value="RANDOM">🎲 랜덤 단일 (1명)</option>` +
+          characters.map((c) => `<option value="c:${c.id}">${c.name}</option>`).join('') +
+          roomData.summons.map((s) => `<option value="s:${s.id}">🐾 ${s.name}</option>`).join('');
+        if (prevVal && [...tSel.options].some((o) => o.value === prevVal)) {
+          tSel.value = prevVal;
+        }
+        if (!roomData.bossSkills.length) {
+          sSel.innerHTML = `<option value="">등록된 보스 스킬 없음</option>`;
+        } else {
+          sSel.innerHTML = roomData.bossSkills.map((sk) => `<option value="${sk.id}">${sk.name} (기본 ${sk.baseDmg} + d${sk.diceSides})</option>`).join('');
+        }
+      }
+
+      function renderLogs() {
+        const wrap = $('logList');
+        if (!roomData.logs.length) {
+          wrap.innerHTML = `<div class="text-center py-4 text-slate-500">아직 기록이 없습니다.</div>`;
+          return;
+        }
+        wrap.innerHTML = roomData.logs.slice(0, 20).map((l) => `
+          <div class="p-2 rounded-lg border ${l.cancelled ? 'border-rose-500/30 bg-rose-950/20' : 'border-slate-800 bg-slate-950/60'}">
+            <div class="flex justify-between font-bold">
+              <span class="${l.cancelled ? 'text-rose-300' : 'text-emerald-300'}">${l.title}</span>
+              <span class="text-[10px] font-mono text-slate-500">${l.time}</span>
+            </div>
+            <div class="font-mono text-slate-400 text-[11px] mt-0.5">${l.formula}</div>
+          </div>
+        `).join('');
+      }
+
+      function renderChat() {
+        const wrap = $('chatList');
+        if (!roomData.chats.length) {
+          wrap.innerHTML = `<div class="text-center py-4 text-slate-500">채팅 내역이 없습니다.</div>`;
+          return;
+        }
+        wrap.innerHTML = roomData.chats.slice(-40).map((m) => `
+          <div class="flex items-start gap-2">
+            <img src="${m.avatar || 'https://placehold.co/32x32/1e293b/94a3b8?text=' + encodeURIComponent((m.sender || '?')[0])}" class="w-7 h-7 rounded-full object-cover border border-slate-700 shrink-0" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-white text-[11px]">${m.sender}</span>
+                <span class="text-[10px] font-mono text-slate-500">${m.time}</span>
+              </div>
+              <div class="text-slate-200 break-words">${m.text}</div>
+            </div>
+          </div>
+        `).join('');
+        wrap.scrollTop = wrap.scrollHeight;
+      }
+
+      function triggerDots(triggerType) {
+        const remaining = [];
+        let dotTotal = 0;
+        const notes = [];
+        (roomData.boss.activeStatuses || []).forEach((st) => {
+          if (st.effectType === 'dot' && st.trigger === triggerType) {
+            const d = Math.max(0, Number(st.dmg) || 0);
+            dotTotal += d;
+            notes.push(`${st.icon}${st.name}(-${d})`);
+            st.remaining -= 1;
+            if (st.remaining > 0) remaining.push(st);
+          } else {
+            remaining.push(st);
+          }
+        });
+        roomData.boss.activeStatuses = remaining;
+        if (dotTotal > 0) {
+          roomData.boss.curHp = Math.max(0, roomData.boss.curHp - dotTotal);
+          roomData.logs.unshift({
+            cancelled: false,
+            title: `[지속피해] ${notes.join(', ')} → -${dotTotal}`,
+            formula: `${triggerType === 'boss_turn' ? '보스 행동 시' : '플레이어 행동 시'} 자동 발동`,
+            time: formatTime()
+          });
+        }
+      }
+
+      function getActorById(actorId) {
+        if (!actorId) return null;
+        if (actorId.startsWith('s:')) {
+          const sm = (roomData.summons || []).find((s) => 's:' + s.id === actorId);
+          if (!sm) return null;
+          const stats = Array.isArray(sm.stats) && sm.stats.length ? sm.stats : [
+            { id: 'sm_atk', name: '공격력', value: Number(sm.atk) || 10 },
+            { id: 'sm_agi', name: '민첩', value: Number(sm.agi) || 10 }
+          ];
+          const skills = Array.isArray(sm.skills) && sm.skills.length ? sm.skills : [
+            { id: 'sm_basic', name: `${sm.name} 공격`, action: 'attack', type: 'fixed', value: 0, statId: stats[0].id, statusIds: [] }
+          ];
+          return { ...sm, isSummon: true, name: `🐾 ${sm.name}`, stats, skills };
+        }
+        return characters.find((c) => c.id === actorId) || null;
+      }
+
+      function executeAction() {
+        const ch = getActorById(activeCharId);
+        if (!ch) return toast('먼저 캐릭터 또는 소환수를 선택하세요.', 'warn');
+        const sk = (ch.skills || []).find((s) => s.id === activeSkillId);
+        if (!sk) return toast('스킬을 선택하세요.', 'warn');
+
+        const statObj = (ch.stats || []).find((s) => s.id === sk.statId) || (ch.stats || [])[0];
+        const statVal = statObj ? Number(statObj.value) || 0 : 0;
+        const sides = Number($('diceTypeSelect').value) || 20;
+        const manual = mode === 'gm' && $('manualDiceInput').value.trim() !== '' ? Number($('manualDiceInput').value) : null;
+        const diceValue = manual !== null ? manual : Math.floor(Math.random() * sides) + 1;
+        const base = statVal - diceValue;
+        const time = formatTime();
+
+        const banner = $('resultBanner');
+        const badge = $('resultBadge');
+        const headline = $('resultHeadline');
+        const formula = $('resultFormula');
+
+        if (base < 0) {
+          const fText = `스텟 ${statVal} - 주사위 ${diceValue} = ${base} < 0 (실패)`;
+          banner.className = 'rounded-xl border border-rose-500/50 bg-rose-950/30 p-3.5 space-y-1 animate-shake';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300';
+          badge.textContent = '취소';
+          headline.textContent = '판정 실패! 스킬 취소';
+          formula.textContent = fText;
+          roomData.logs.unshift({ cancelled: true, title: `${ch.name} · ${sk.name} 취소`, formula: fText, time });
+          toast('판정 실패!', 'danger');
+        } else {
+          const action = sk.action || 'attack';
+          if (action === 'summon') {
+            const smHp = Math.max(1, Number(sk.value) || 50);
+            const smAtk = Math.max(0, Number(sk.summonAtk ?? 10));
+            const smAgi = Math.max(0, Number(sk.summonAgi ?? 10));
+            const newSm = {
+              id: 'sm_' + Date.now(),
+              name: sk.name,
+              maxHp: smHp,
+              curHp: smHp,
+              atk: smAtk,
+              agi: smAgi,
+              owner: ch.name,
+              stats: [
+                { id: 'sm_atk', name: '공격력', value: smAtk },
+                { id: 'sm_agi', name: '민첩', value: smAgi }
+              ],
+              skills: [
+                { id: 'sm_basic_' + Date.now(), name: `${sk.name} 공격`, action: 'attack', type: 'fixed', value: 0, statId: 'sm_atk', statusIds: [] }
+              ]
+            };
+            roomData.summons.push(newSm);
+            const fText = `판정 성공 (${statVal} - ${diceValue} = ${base}) → 🐾 ${sk.name} (HP ${smHp} / 공격 ${smAtk} / 민첩 ${smAgi}) 소환!`;
+            banner.className = 'rounded-xl border border-cyan-500/50 bg-cyan-950/30 p-3.5 space-y-1';
+            badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300';
+            badge.textContent = '소환';
+            headline.textContent = `🐾 ${sk.name} 소환 완료!`;
+            formula.textContent = fText;
+            roomData.logs.unshift({ cancelled: false, title: `${ch.name} · ${sk.name} 소환`, formula: fText, time });
+            toast(`'${sk.name}' 소환 완료!`, 'success');
+          } else if (action === 'heal' || action === 'buff') {
+            const targetVal = $('allyTargetSelect').value || 'ALL';
+            const targets = targetVal === 'ALL'
+              ? [...characters, ...roomData.summons]
+              : targetVal.startsWith('c:') ? characters.filter((x) => 'c:' + x.id === targetVal)
+              : roomData.summons.filter((x) => 's:' + x.id === targetVal);
+            const amt = base + (Number(sk.value) || 0);
+            targets.forEach((t) => {
+              if (action === 'heal') {
+                const max = Math.max(1, Number(t.maxHp) || 100);
+                t.curHp = Math.min(max, (t.curHp ?? max) + amt);
+              } else {
+                if (!Array.isArray(t.buffs)) t.buffs = [];
+                t.buffs.push({ name: sk.name });
+              }
+            });
+            const fText = action === 'heal' ? `회복량 +${amt}` : `버프 [${sk.name}] 부여`;
+            banner.className = 'rounded-xl border border-emerald-500/50 bg-emerald-950/30 p-3.5 space-y-1';
+            badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+            badge.textContent = action === 'heal' ? '치료' : '버프';
+            headline.textContent = `${sk.name} 성공!`;
+            formula.textContent = fText;
+            roomData.logs.unshift({ cancelled: false, title: `${ch.name} · ${sk.name}`, formula: fText, time });
+            toast(`${sk.name} 적용 완료!`, 'success');
+          } else {
+            triggerDots('player_turn');
+            let bonus = 0;
+            if (sk.type === 'stack') bonus = roomData.stack * (Number(sk.value) || 0);
+            else if (sk.type === 'hp_percent') bonus = Math.round(roomData.boss.maxHp * ((Number(sk.value) || 0) / 100));
+            else bonus = Number(sk.value) || 0;
+            const total = base + bonus;
+            roomData.lastBossHp = roomData.boss.curHp;
+            roomData.boss.curHp = Math.max(0, roomData.boss.curHp - total);
+
+            // 부여 상태이상
+            (sk.statusIds || []).forEach((sid) => {
+              const def = roomData.statusDict.find((s) => s.id === sid);
+              if (def) {
+                roomData.boss.activeStatuses.push({ ...def, remaining: Math.max(1, Number(def.duration) || 1) });
+              }
+            });
+
+            const fText = `(${statVal} - ${diceValue}) + ${bonus} = ${total} 데미지`;
+            banner.className = 'rounded-xl border border-emerald-500/50 bg-emerald-950/30 p-3.5 space-y-1';
+            badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+            badge.textContent = '적중';
+            headline.textContent = `최종 데미지: ${total}`;
+            formula.textContent = fText;
+            roomData.logs.unshift({ cancelled: false, title: `${ch.name} · ${sk.name} → ${total}`, formula: fText, time });
+            toast(`${total} 데미지!`, 'success');
+          }
+        }
+        saveLocal();
+        renderAll();
+      }
+
+      function executeBossSkill() {
+        const sk = roomData.bossSkills.find((s) => s.id === $('bossSkillSelect').value);
+        if (!sk) return;
+        triggerDots('boss_turn');
+        const stunIdx = roomData.boss.activeStatuses.findIndex((s) => s.effectType === 'stun');
+        if (stunIdx !== -1) {
+          const st = roomData.boss.activeStatuses[stunIdx];
+          st.remaining -= 1;
+          if (st.remaining <= 0) roomData.boss.activeStatuses.splice(stunIdx, 1);
+          roomData.logs.unshift({ cancelled: true, title: `[BOSS] ${st.name}으로 행동 불가!`, formula: `${sk.name} 발동 차단됨`, time: formatTime() });
+          toast(`보스가 '${st.name}' 상태로 행동 불가입니다!`, 'warn');
+          saveLocal();
+          renderAll();
+          return;
+        }
+        const roll = sk.diceSides > 0 ? Math.floor(Math.random() * sk.diceSides) + 1 : 0;
+        const dmg = (Number(sk.baseDmg) || 0) + roll;
+        const tVal = $('bossTargetSelect').value;
+        let targets = [];
+        let targetNote = '';
+
+        if (tVal === 'ALL') {
+          targets = [...characters, ...roomData.summons];
+          targetNote = '전체 파티';
+        } else if (tVal === 'RANDOM') {
+          const allTargets = [...characters, ...roomData.summons];
+          const aliveTargets = allTargets.filter((t) => (t.curHp ?? t.maxHp ?? 100) > 0);
+          const pool = aliveTargets.length ? aliveTargets : allTargets;
+          if (pool.length) {
+            const picked = pool[Math.floor(Math.random() * pool.length)];
+            targets = [picked];
+            targetNote = `🎲 랜덤 → ${picked.name}`;
+          }
+        } else if (tVal.startsWith('c:')) {
+          targets = characters.filter((x) => 'c:' + x.id === tVal);
+          targetNote = targets[0] ? targets[0].name : '';
+        } else {
+          targets = roomData.summons.filter((x) => 's:' + x.id === tVal);
+          targetNote = targets[0] ? `🐾 ${targets[0].name}` : '';
+        }
+
+        targets.forEach((t) => {
+          t.curHp = Math.max(0, (t.curHp ?? t.maxHp ?? 100) - dmg);
+        });
+        roomData.logs.unshift({
+          cancelled: false,
+          title: `[BOSS] ${sk.name}${targetNote ? ` (${targetNote})` : ''} → ${dmg} 피해`,
+          formula: `기본 ${sk.baseDmg} + 주사위 ${roll}`,
+          time: formatTime()
+        });
+        toast(`보스 스킬 발동! ${targetNote ? targetNote + '에게 ' : ''}${dmg} 피해`, 'danger');
+        saveLocal();
+        renderAll();
+      }
+
+      function openCharSelectModal() {
+        const list = $('charSelectModalList');
+        if (!characters.length) {
+          list.innerHTML = `<div class="text-xs text-slate-500 text-center py-4">아직 등록된 캐릭터가 없습니다.</div>`;
+        } else {
+          list.innerHTML = characters.map((c) => `
+            <button type="button" data-pick="${c.id}" class="w-full flex items-center gap-3 p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-left">
+              <img src="${c.avatar || 'https://placehold.co/40x40/1e293b/94a3b8?text=' + encodeURIComponent(c.name[0])}" class="w-9 h-9 rounded-full object-cover" />
+              <span class="text-sm font-bold text-white">${c.name}</span>
+            </button>
+          `).join('');
+          list.querySelectorAll('[data-pick]').forEach((b) => {
+            b.onclick = () => {
+              activeCharId = b.dataset.pick;
+              $('charSelectModal').classList.add('hidden');
+              $('charSelectModal').classList.remove('flex');
+              renderCombatSelectors();
+            };
+          });
+        }
+        $('charSelectModal').classList.remove('hidden');
+        $('charSelectModal').classList.add('flex');
+      }
+
+      function openRepoModal() {
+        if (!editingChar) {
+          editingChar = characters[0] ? JSON.parse(JSON.stringify(characters[0])) : createBlankChar();
+        }
+        renderRepoList();
+        renderRepoEditor();
+        $('repoModal').classList.remove('hidden');
+        $('repoModal').classList.add('flex');
+      }
+
+      function createBlankChar() {
+        return {
+          id: 'c_' + Date.now(),
+          ownerId: userId,
+          name: '새 캐릭터',
+          maxHp: 100,
+          curHp: 100,
+          avatar: '',
+          buffs: [],
+          stats: [{ id: 'st_1', name: '공격력', value: 10 }, { id: 'st_2', name: '민첩', value: 10 }],
+          skills: [{ id: 'sk_1', name: '기본 공격', action: 'attack', type: 'fixed', value: 5, statId: 'st_1', statusIds: [] }]
+        };
+      }
+
+      function renderRepoList() {
+        const wrap = $('repoCharList');
+        wrap.innerHTML = characters.map((c) => `
+          <button type="button" data-ec="${c.id}" class="w-full text-left px-3 py-2 rounded-xl border text-xs font-bold ${editingChar && editingChar.id === c.id ? 'bg-cyan-500/20 border-cyan-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-300'}">${c.name}</button>
+        `).join('');
+        wrap.querySelectorAll('[data-ec]').forEach((b) => {
+          b.onclick = () => {
+            const found = characters.find((x) => x.id === b.dataset.ec);
+            if (found) { editingChar = JSON.parse(JSON.stringify(found)); renderRepoList(); renderRepoEditor(); }
+          };
+        });
+      }
+
+      function renderRepoEditor() {
+        if (!editingChar) return;
+        $('editCharName').value = editingChar.name;
+        $('editCharMaxHp').value = editingChar.maxHp ?? 100;
+        $('editCharAvatarPreview').src = editingChar.avatar || 'https://placehold.co/64x64/1e293b/94a3b8?text=IMG';
+        $('editCharAvatarUrl').value = editingChar.avatar || '';
+        const canEditAvatar = mode === 'gm' || !editingChar.ownerId || editingChar.ownerId === userId;
+        $('avatarEditWrap').classList.toggle('hidden', !canEditAvatar);
+        $('avatarLockMsg').classList.toggle('hidden', canEditAvatar);
+        renderEditStats();
+        renderEditSkills();
+      }
+
+      function renderEditStats() {
+        const wrap = $('editStatsList');
+        wrap.innerHTML = '';
+        (editingChar.stats || []).forEach((st) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-1.5';
+          row.innerHTML = `
+            <input type="text" value="${st.name}" class="st-name flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white outline-none" />
+            <span class="text-[10px] text-slate-400">수치</span>
+            <input type="number" value="${st.value}" class="st-val w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-cyan-300 outline-none" />
+            <button type="button" class="st-d15 px-2 py-1 rounded-lg bg-purple-600/25 border border-purple-500/40 text-[10px] font-bold text-purple-200">d15</button>
+            <button type="button" class="st-del text-slate-500 hover:text-rose-400 font-bold px-1">×</button>
+          `;
+          row.querySelector('.st-name').oninput = (e) => st.name = e.target.value;
+          row.querySelector('.st-val').oninput = (e) => st.value = Number(e.target.value) || 0;
+          row.querySelector('.st-d15').onclick = () => {
+            st.value = Math.floor(Math.random() * 15) + 1;
+            row.querySelector('.st-val').value = st.value;
+          };
+          row.querySelector('.st-del').onclick = () => {
+            editingChar.stats = editingChar.stats.filter((x) => x.id !== st.id);
+            renderEditStats();
+            renderEditSkills();
+          };
+          wrap.appendChild(row);
+        });
+      }
+
+      function renderEditSkills() {
+        const wrap = $('editSkillsList');
+        wrap.innerHTML = '';
+        (editingChar.skills || []).forEach((sk) => {
+          const statOpts = (editingChar.stats || []).map((st) => `<option value="${st.id}" ${sk.statId === st.id ? 'selected' : ''}>${st.name}</option>`).join('');
+          const statusChips = (roomData.statusDict || []).map((s) => {
+            const active = (sk.statusIds || []).includes(s.id);
+            const effShort = s.effectType === 'stun'
+              ? `행동불가(${s.duration}회)`
+              : s.effectType === 'dot'
+                ? `${s.trigger === 'player_turn' ? '플' : '보스'}행동시 피해${s.dmg}(${s.duration}회)`
+                : `${s.duration}회`;
+            return `<button type="button" data-sid="${s.id}" class="st-chip px-2 py-0.5 rounded-full border text-[10px] font-bold ${active ? statusColorClasses(s.color) : 'bg-slate-950 border-slate-700 text-slate-500'}">${s.icon} ${s.name} <span class="opacity-75 font-normal">${effShort}</span></button>`;
+          }).join('');
+          const valLabel = sk.action === 'summon' ? '소환 HP' : sk.type === 'stack' ? '스택당' : sk.type === 'hp_percent' ? '비례%' : '고정';
+          const summonStatInputs = sk.action === 'summon' ? `
+            <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-800/80">
+              <span class="text-[10px] text-cyan-300 font-bold">소환수 스텟:</span>
+              <span class="text-[10px] text-slate-400">공격력</span>
+              <input type="number" min="0" value="${sk.summonAtk ?? 10}" class="sk-sm-atk w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-cyan-200 outline-none" />
+              <span class="text-[10px] text-slate-400">민첩</span>
+              <input type="number" min="0" value="${sk.summonAgi ?? 10}" class="sk-sm-agi w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-emerald-200 outline-none" />
+            </div>
+          ` : '';
+          const card = document.createElement('div');
+          card.className = 'bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 space-y-2';
+          card.innerHTML = `
+            <div class="grid grid-cols-12 gap-1.5 items-center">
+              <input type="text" value="${sk.name}" placeholder="스킬 이름" class="sk-name col-span-4 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white outline-none" />
+              <select class="sk-action col-span-3 bg-slate-900 border border-slate-700 rounded-lg px-1 py-1 text-[11px] text-white outline-none">
+                <option value="attack" ${(sk.action || 'attack') === 'attack' ? 'selected' : ''}>공격(보스)</option>
+                <option value="heal" ${sk.action === 'heal' ? 'selected' : ''}>치료(아군)</option>
+                <option value="buff" ${sk.action === 'buff' ? 'selected' : ''}>버프(아군)</option>
+                <option value="summon" ${sk.action === 'summon' ? 'selected' : ''}>소환(소환수)</option>
+              </select>
+              <select class="sk-stat col-span-4 bg-slate-900 border border-slate-700 rounded-lg px-1 py-1 text-[11px] text-white outline-none">${statOpts}</select>
+              <button type="button" class="sk-del col-span-1 text-slate-500 hover:text-rose-400 font-bold">×</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select class="sk-type bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 text-[11px] text-white outline-none">
+                <option value="fixed" ${sk.type === 'fixed' ? 'selected' : ''}>고정형</option>
+                <option value="stack" ${sk.type === 'stack' ? 'selected' : ''}>스택형</option>
+                <option value="hp_percent" ${sk.type === 'hp_percent' ? 'selected' : ''}>체력비례(%)</option>
+              </select>
+              <span class="text-[10px] text-slate-400">${valLabel}</span>
+              <input type="number" min="0" value="${sk.value}" class="sk-val w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-white outline-none" />
+            </div>
+            ${summonStatInputs}
+            ${statusChips ? `<div class="flex flex-wrap gap-1 pt-1"><span class="text-[10px] text-slate-400 mr-1">부여 상태이상:</span>${statusChips}</div>` : ''}
+          `;
+          card.querySelector('.sk-name').oninput = (e) => sk.name = e.target.value;
+          card.querySelector('.sk-action').onchange = (e) => { sk.action = e.target.value; renderEditSkills(); };
+          card.querySelector('.sk-stat').onchange = (e) => sk.statId = e.target.value;
+          card.querySelector('.sk-type').onchange = (e) => { sk.type = e.target.value; renderEditSkills(); };
+          card.querySelector('.sk-val').oninput = (e) => sk.value = Number(e.target.value) || 0;
+          const smAtkEl = card.querySelector('.sk-sm-atk');
+          if (smAtkEl) smAtkEl.oninput = (e) => sk.summonAtk = Math.max(0, Number(e.target.value) || 0);
+          const smAgiEl = card.querySelector('.sk-sm-agi');
+          if (smAgiEl) smAgiEl.oninput = (e) => sk.summonAgi = Math.max(0, Number(e.target.value) || 0);
+          card.querySelector('.sk-del').onclick = () => { editingChar.skills = editingChar.skills.filter((x) => x.id !== sk.id); renderEditSkills(); };
+          card.querySelectorAll('.st-chip').forEach((chip) => {
+            chip.onclick = () => {
+              if (!Array.isArray(sk.statusIds)) sk.statusIds = [];
+              const sid = chip.dataset.sid;
+              sk.statusIds = sk.statusIds.includes(sid) ? sk.statusIds.filter((x) => x !== sid) : [...sk.statusIds, sid];
+              renderEditSkills();
+            };
+          });
+          wrap.appendChild(card);
+        });
+      }
+
+      function renderStatusDict() {
+        const wrap = $('statusDictList');
+        if (!roomData.statusDict.length) {
+          wrap.innerHTML = `<div class="text-xs text-slate-500 text-center py-4">등록된 상태이상이 없습니다.</div>`;
+          return;
+        }
+        wrap.innerHTML = roomData.statusDict.map((s) => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="space-y-0.5">
+              <div class="text-xs font-bold ${statusColorClasses(s.color).split(' ').pop()}">${s.icon} ${s.name} · ${s.duration}회</div>
+              <div class="text-[11px] text-slate-400">${s.effectType === 'stun' ? '행동 불가' : s.effectType === 'dot' ? `${s.trigger === 'player_turn' ? '플레이어' : '보스'} 행동 시 피해 ${s.dmg}` : '표시 전용'} ${s.desc ? `· ${s.desc}` : ''}</div>
+            </div>
+            <button type="button" data-del-st="${s.id}" class="text-slate-500 hover:text-rose-400 font-bold px-2">×</button>
+          </div>
+        `).join('');
+        wrap.querySelectorAll('[data-del-st]').forEach((b) => {
+          b.onclick = () => {
+            roomData.statusDict = roomData.statusDict.filter((x) => x.id !== b.dataset.delSt);
+            saveLocal();
+            renderStatusDict();
+            if (editingChar) renderEditSkills();
+          };
+        });
+      }
+
+      function renderCombatSelectors() {
+        const cSel = $('charSelect');
+        if (!cSel) return;
+        cSel.innerHTML = `<option value="">— 선택 안 함 (관전/빈칸) —</option>` +
+          characters.map((c) => `<option value="${c.id}" ${c.id === activeCharId ? 'selected' : ''}>${c.name}</option>`).join('') +
+          (roomData.summons || []).map((s) => `<option value="s:${s.id}" ${activeCharId === 's:' + s.id ? 'selected' : ''}>🐾 ${s.name} (소환수 · 공격 ${s.atk ?? 10} / 민첩 ${s.agi ?? 10})</option>`).join('');
+
+        const grid = $('skillGrid');
+        const ch = getActorById(activeCharId);
+        if (!ch || !Array.isArray(ch.skills) || ch.skills.length === 0) {
+          grid.innerHTML = `<div class="col-span-full text-xs text-slate-500 text-center py-4 border border-dashed border-slate-800 rounded-xl">${ch ? '등록된 스킬이 없습니다.' : '먼저 캐릭터 또는 소환수를 선택하세요.'}</div>`;
+          $('allyTargetBox').classList.add('hidden');
+          $('stackBox').classList.add('hidden');
+          return;
+        }
+
+        if (!ch.skills.some((s) => s.id === activeSkillId)) {
+          activeSkillId = ch.skills[0].id;
+        }
+
+        grid.innerHTML = '';
+        ch.skills.forEach((sk) => {
+          const isSel = sk.id === activeSkillId;
+          const isStack = sk.type === 'stack';
+          const isPct = sk.type === 'hp_percent';
+          const action = sk.action || 'attack';
+          const actionBadge = action === 'heal' ? '치료' : action === 'buff' ? '버프' : action === 'summon' ? '소환' : (isStack ? '스택형' : isPct ? '체력비례' : '고정형');
+          const valText = action === 'summon' ? `소환 HP ${sk.value}` : isStack ? `스택당 +${sk.value}` : isPct ? `최대HP의 ${sk.value}%` : `고정 +${sk.value}`;
+          const linkedStatuses = (sk.statusIds || []).map((id) => roomData.statusDict.find((s) => s.id === id)).filter(Boolean);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `text-left p-3 rounded-xl border transition ${
+            isSel
+              ? action === 'heal' ? 'bg-emerald-500/15 border-emerald-400'
+                : action === 'buff' ? 'bg-indigo-500/15 border-indigo-400'
+                : action === 'summon' ? 'bg-cyan-500/15 border-cyan-400'
+                : isStack ? 'bg-purple-500/15 border-purple-400'
+                : isPct ? 'bg-rose-500/15 border-rose-400'
+                : 'bg-cyan-500/15 border-cyan-400'
+              : 'bg-slate-950/60 border-slate-800 hover:border-slate-600'
+          }`;
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-white truncate">${sk.name}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 shrink-0">${actionBadge}</span>
+            </div>
+            <div class="text-[11px] font-mono text-slate-400 mt-1">${valText}</div>
+            ${linkedStatuses.length ? `<div class="flex flex-wrap gap-1 mt-1.5">${linkedStatuses.map((s) => `<span class="text-[9px] px-1.5 py-0.5 rounded-full border ${statusColorClasses(s.color)}">${s.icon} ${s.name}</span>`).join('')}</div>` : ''}
+          `;
+          btn.onclick = () => {
+            activeSkillId = sk.id;
+            renderCombatSelectors();
+          };
+          grid.appendChild(btn);
+        });
+
+        const activeSk = ch.skills.find((s) => s.id === activeSkillId);
+        const showAlly = activeSk && (activeSk.action === 'heal' || activeSk.action === 'buff');
+        $('allyTargetBox').classList.toggle('hidden', !showAlly);
+        if (showAlly) {
+          $('allyTargetSelect').innerHTML = `<option value="ALL">전체 파티 (아군 + 소환수)</option>` +
+            characters.map((c) => `<option value="c:${c.id}">${c.name}</option>`).join('') +
+            roomData.summons.map((s) => `<option value="s:${s.id}">🐾 ${s.name}</option>`).join('');
+        }
+
+        const showStack = activeSk && activeSk.type === 'stack' && (activeSk.action || 'attack') === 'attack';
+        $('stackBox').classList.toggle('hidden', !showStack);
+        if (showStack) {
+          $('stackValueText').textContent = roomData.stack;
+          $('stackBonusPreview').textContent = `추가 +${roomData.stack * (Number(activeSk.value) || 0)}`;
+        }
+      }
+
+      function renderAll() {
+        renderBoss();
+        renderSceneBg();
+        renderTurnOrder();
+        renderPartyHp();
+        renderSummons();
+        renderBossSkills();
+        renderCombatSelectors();
+        renderLogs();
+        renderChat();
+      }
+
+      // 이벤트 바인딩
+      $('joinPlayerBtn').onclick = () => joinRoom('player');
+      $('joinGmBtn').onclick = () => joinRoom('gm');
+      document.querySelectorAll('[data-theme-pick]').forEach((btn) => {
+        btn.onclick = () => applyTheme(btn.dataset.themePick);
+      });
+      $('toggleStartIconCfgBtn').onclick = () => $('startIconCfgPanel').classList.toggle('hidden');
+      const bindIconUpload = (inputId, key) => {
+        $(inputId).onchange = (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          compressImage(f, 200, (url) => { uiIcons[key] = url; saveStartIcons(); toast('아이콘 이미지 적용 완료!', 'success'); });
+          e.target.value = '';
+        };
+      };
+      bindIconUpload('startLogoFileInput', 'logo');
+      bindIconUpload('startPlayerIconFileInput', 'player');
+      bindIconUpload('startGmIconFileInput', 'gm');
+      document.querySelectorAll('[data-clear-icon]').forEach((btn) => {
+        btn.onclick = () => { uiIcons[btn.dataset.clearIcon] = ''; saveStartIcons(); toast('기본 아이콘으로 복구했습니다.', 'info'); };
+      });
+      $('startOpenRepoBtn').onclick = openRepoModal;
+      $('startOpenDictBtn').onclick = () => { renderStatusDict(); $('statusDictModal').classList.remove('hidden'); $('statusDictModal').classList.add('flex'); };
+      $('switchModeBtn').onclick = () => { mode = mode === 'gm' ? 'player' : 'gm'; applyModeUI(); };
+      $('goHomeBtn').onclick = () => {
+        $('appShell').classList.add('hidden');
+        $('startupScreen').classList.remove('hidden');
+      };
+      $('openRepoBtn').onclick = openRepoModal;
+      $('quickAddCharBtn').onclick = openRepoModal;
+      $('openDictBtn').onclick = () => { renderStatusDict(); $('statusDictModal').classList.remove('hidden'); $('statusDictModal').classList.add('flex'); };
+      $('closeDictBtn').onclick = () => { $('statusDictModal').classList.add('hidden'); $('statusDictModal').classList.remove('flex'); };
+      $('closeRepoBtn').onclick = () => { $('repoModal').classList.add('hidden'); $('repoModal').classList.remove('flex'); };
+      $('modalCreateCharBtn').onclick = () => { $('charSelectModal').classList.add('hidden'); $('charSelectModal').classList.remove('flex'); openRepoModal(); };
+      $('modalSpectateBtn').onclick = () => { $('charSelectModal').classList.add('hidden'); $('charSelectModal').classList.remove('flex'); };
+
+      $('charSelect').onchange = (e) => { activeCharId = e.target.value || null; activeSkillId = null; renderCombatSelectors(); };
+      $('stackPlusBtn').onclick = () => { roomData.stack += 1; saveLocal(); renderCombatSelectors(); };
+      $('stackMinusBtn').onclick = () => { roomData.stack = Math.max(0, roomData.stack - 1); saveLocal(); renderCombatSelectors(); };
+      $('rollBtn').onclick = executeAction;
+      $('useBossSkillBtn').onclick = executeBossSkill;
+      $('nextTurnBtn').onclick = () => { roomData.turnIndex += 1; saveLocal(); renderTurnOrder(); };
+      $('resetPartyHpBtn').onclick = () => { characters.forEach((c) => c.curHp = c.maxHp ?? 100); saveLocal(); renderPartyHp(); toast('전체 체력 초기화 완료!', 'success'); };
+      $('clearLogBtn').onclick = () => { roomData.logs = []; saveLocal(); renderLogs(); };
+
+      $('bossNameInput').oninput = (e) => { roomData.boss.name = e.target.value; saveLocal(); renderTurnOrder(); };
+      $('bossCurHpInput').onchange = (e) => { roomData.boss.curHp = Math.max(0, Math.min(roomData.boss.maxHp, Number(e.target.value) || 0)); saveLocal(); renderBoss(); };
+      $('bossMaxHpInput').onchange = (e) => { roomData.boss.maxHp = Math.max(1, Number(e.target.value) || 1); if (roomData.boss.curHp > roomData.boss.maxHp) roomData.boss.curHp = roomData.boss.maxHp; saveLocal(); renderBoss(); };
+      $('bossResetHpBtn').onclick = () => { roomData.boss.curHp = roomData.boss.maxHp; saveLocal(); renderBoss(); };
+      $('bossUndoBtn').onclick = () => { if (roomData.lastBossHp !== null) { roomData.boss.curHp = roomData.lastBossHp; roomData.lastBossHp = null; saveLocal(); renderBoss(); } };
+
+      $('addBossSkillForm').onsubmit = (e) => {
+        e.preventDefault();
+        roomData.bossSkills.push({ id: 'bs_' + Date.now(), name: $('newBossSkillName').value.trim(), baseDmg: Number($('newBossSkillBase').value) || 0, diceSides: Number($('newBossSkillDice').value) || 0 });
+        $('newBossSkillName').value = '';
+        saveLocal();
+        renderBossSkills();
+      };
+
+      $('sceneBgUrlInput').onchange = (e) => { roomData.sceneBg = e.target.value.trim(); saveLocal(); renderSceneBg(); };
+      $('sceneBgFileInput').onchange = (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        compressImage(f, 1200, (url) => { roomData.sceneBg = url; saveLocal(); renderSceneBg(); });
+      };
+      $('sceneBgClearBtn').onclick = () => { roomData.sceneBg = ''; $('sceneBgUrlInput').value = ''; saveLocal(); renderSceneBg(); };
+
+      $('chatForm').onsubmit = (e) => {
+        e.preventDefault();
+        const text = $('chatInput').value.trim();
+        if (!text) return;
+        const ch = characters.find((c) => c.id === activeCharId);
+        roomData.chats.push({ sender: ch ? ch.name : (mode === 'gm' ? 'GM' : '관전자'), avatar: ch ? ch.avatar : '', text, time: formatTime() });
+        $('chatInput').value = '';
+        saveLocal();
+        renderChat();
+      };
+
+      $('newCharBtn').onclick = () => { editingChar = createBlankChar(); renderRepoList(); renderRepoEditor(); };
+      $('editCharName').oninput = (e) => editingChar.name = e.target.value;
+      $('editCharMaxHp').oninput = (e) => editingChar.maxHp = Math.max(1, Number(e.target.value) || 1);
+      $('editCharAvatarUrl').onchange = (e) => { editingChar.avatar = e.target.value.trim(); renderRepoEditor(); };
+      $('editCharAvatarFile').onchange = (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        compressImage(f, 200, (url) => { editingChar.avatar = url; renderRepoEditor(); });
+      };
+      $('editCharAvatarClear').onclick = () => { editingChar.avatar = ''; renderRepoEditor(); };
+      $('rollAllStatsBtn').onclick = () => { (editingChar.stats || []).forEach((s) => s.value = Math.floor(Math.random() * 15) + 1); renderEditStats(); };
+      $('addStatBtn').onclick = () => { editingChar.stats.push({ id: 'st_' + Date.now(), name: '새 스텟', value: 10 }); renderEditStats(); renderEditSkills(); };
+      $('addEditSkillBtn').onclick = () => {
+        editingChar.skills.push({ id: 'sk_' + Date.now(), name: '새 스킬', action: 'attack', type: 'fixed', value: 5, statId: editingChar.stats[0]?.id || '', statusIds: [] });
+        renderEditSkills();
+      };
+
+      const syncStatusDmgVisibility = (selectId, wrapId, inputId) => {
+        const isDot = $(selectId).value === 'dot';
+        $(wrapId).classList.toggle('hidden', !isDot);
+        if (!isDot) $(inputId).value = 0;
+      };
+      $('qStEffect').onchange = () => syncStatusDmgVisibility('qStEffect', 'qStDmgWrap', 'qStDmg');
+      $('stEffectInput').onchange = () => syncStatusDmgVisibility('stEffectInput', 'stDmgWrap', 'stDmgInput');
+      syncStatusDmgVisibility('qStEffect', 'qStDmgWrap', 'qStDmg');
+      syncStatusDmgVisibility('stEffectInput', 'stDmgWrap', 'stDmgInput');
+
+      $('qStAddBtn').onclick = () => {
+        const name = $('qStName').value.trim();
+        if (!name) return toast('상태이상 이름을 입력하세요.', 'warn');
+        roomData.statusDict.push({
+          id: 'sd_' + Date.now(),
+          icon: $('qStIcon').value || '✨',
+          name,
+          color: $('qStColor').value,
+          duration: Math.max(1, Number($('qStDur').value) || 1),
+          effectType: $('qStEffect').value,
+          trigger: $('qStTrigger').value,
+          dmg: Math.max(0, Number($('qStDmg').value) || 0),
+          desc: $('qStDesc').value.trim()
+        });
+        $('qStName').value = '';
+        $('qStDesc').value = '';
+        saveLocal();
+        renderEditSkills();
+        toast(`'${name}' 상태이상 추가 완료!`, 'success');
+      };
+
+      $('addStatusForm').onsubmit = (e) => {
+        e.preventDefault();
+        roomData.statusDict.push({
+          id: 'sd_' + Date.now(),
+          icon: $('stIconInput').value || '🔥',
+          name: $('stNameInput').value.trim(),
+          color: $('stColorInput').value,
+          duration: Math.max(1, Number($('stDurInput').value) || 1),
+          effectType: $('stEffectInput').value,
+          trigger: $('stTriggerInput').value,
+          dmg: Math.max(0, Number($('stDmgInput').value) || 0),
+          desc: $('stDescInput').value.trim()
+        });
+        $('stNameInput').value = '';
+        $('stDescInput').value = '';
+        saveLocal();
+        renderStatusDict();
+      };
+
+      $('saveCharBtn').onclick = () => {
+        if (!editingChar) return;
+        const idx = characters.findIndex((c) => c.id === editingChar.id);
+        const maxHp = Math.max(1, Number(editingChar.maxHp) || 100);
+        if (idx === -1) {
+          editingChar.curHp = maxHp;
+          characters.push(JSON.parse(JSON.stringify(editingChar)));
+        } else {
+          const prevCur = characters[idx].curHp ?? maxHp;
+          editingChar.curHp = Math.min(maxHp, prevCur);
+          characters[idx] = JSON.parse(JSON.stringify(editingChar));
+        }
+        saveLocal();
+        renderRepoList();
+        renderAll();
+        toast('캐릭터 저장 완료!', 'success');
+      };
+
+      $('deleteCharBtn').onclick = () => {
+        if (!editingChar) return;
+        characters = characters.filter((c) => c.id !== editingChar.id);
+        if (activeCharId === editingChar.id) activeCharId = null;
+        editingChar = characters[0] ? JSON.parse(JSON.stringify(characters[0])) : createBlankChar();
+        saveLocal();
+        renderRepoList();
+        renderRepoEditor();
+        renderAll();
+        toast('캐릭터 삭제 완료', 'info');
+      };
+
+      loadLocal();
+      renderStartIcons();
+      applyTheme(localStorage.getItem(THEME_KEY) || 'black-blue');
+    })();
+  </script>
+</body>
+</html>
