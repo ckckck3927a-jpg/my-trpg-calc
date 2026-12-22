@@ -1027,9 +1027,12 @@
 
       function renderTurnOrder() {
         const wrap = $('turnOrderBar');
-        const list = characters.map((c) => ({ name: c.name, agi: getCharAgility(c), isBoss: false }));
+        const list = characters.map((c) => ({ name: c.name, agi: getCharAgility(c), isBoss: false, isSummon: false }));
+        (roomData.summons || []).forEach((s) => {
+          list.push({ name: `🐾 ${s.name}`, agi: Number(s.agi) || 0, isBoss: false, isSummon: true });
+        });
         if (roomData.boss.name && roomData.boss.name.trim()) {
-          list.push({ name: roomData.boss.name, agi: 0, isBoss: true });
+          list.push({ name: roomData.boss.name, agi: 0, isBoss: true, isSummon: false });
         }
         if (!list.length) {
           wrap.innerHTML = `<div class="text-xs text-slate-500 py-1">등록된 캐릭터나 보스가 없습니다.</div>`;
@@ -1041,7 +1044,11 @@
           <div class="px-3 py-1 rounded-full border text-xs font-bold ${
             i === curIdx
               ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
-              : item.isBoss ? 'bg-purple-500/10 border-purple-500/30 text-purple-300' : 'bg-slate-950 border-slate-800 text-slate-400'
+              : item.isBoss
+                ? 'bg-purple-500/10 border-purple-500/30 text-purple-300'
+                : item.isSummon
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                  : 'bg-slate-950 border-slate-800 text-slate-400'
           }">${i === curIdx ? '▶ ' : ''}${item.isBoss ? '👑 ' : ''}${item.name} ${item.isBoss ? '' : `(${item.agi})`}</div>
         `).join('');
       }
@@ -1094,25 +1101,31 @@
         }
         wrap.innerHTML = roomData.summons.map((s) => {
           const pct = Math.max(0, Math.min(100, Math.round((s.curHp / Math.max(1, s.maxHp)) * 100)));
+          const atk = Number(s.atk) || 0;
+          const agi = Number(s.agi) || 0;
           return `
             <div class="bg-slate-950/70 border border-cyan-500/30 rounded-xl p-2.5 space-y-1">
               <div class="flex items-center justify-between text-xs font-bold">
                 <span class="text-cyan-200">🐾 ${s.name} <span class="text-[10px] text-slate-400">(${s.owner})</span></span>
                 <button type="button" data-rm-sm="${s.id}" class="text-slate-500 hover:text-rose-400">×</button>
               </div>
+              <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                <span>공격 ${atk} · 민첩 ${agi}</span>
+                <span>${s.curHp} / ${s.maxHp}</span>
+              </div>
               <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
                 <div class="h-full bg-cyan-400 transition-all" style="width:${pct}%"></div>
               </div>
-              <div class="text-[10px] font-mono text-slate-400 text-right">${s.curHp} / ${s.maxHp}</div>
             </div>
           `;
         }).join('');
         wrap.querySelectorAll('[data-rm-sm]').forEach((btn) => {
           btn.onclick = () => {
-            roomData.summons = roomData.summons.filter((x) => x.id !== btn.dataset.rmSm);
+            const targetId = btn.dataset.rmSm;
+            roomData.summons = roomData.summons.filter((x) => x.id !== targetId);
+            if (activeCharId === 's:' + targetId) activeCharId = null;
             saveLocal();
-            renderSummons();
-            renderBossSkills();
+            renderAll();
           };
         });
       }
@@ -1120,9 +1133,14 @@
       function renderBossSkills() {
         const tSel = $('bossTargetSelect');
         const sSel = $('bossSkillSelect');
+        const prevVal = tSel.value;
         tSel.innerHTML = `<option value="ALL">전체 파티</option>` +
+          `<option value="RANDOM">🎲 랜덤 단일 (1명)</option>` +
           characters.map((c) => `<option value="c:${c.id}">${c.name}</option>`).join('') +
           roomData.summons.map((s) => `<option value="s:${s.id}">🐾 ${s.name}</option>`).join('');
+        if (prevVal && [...tSel.options].some((o) => o.value === prevVal)) {
+          tSel.value = prevVal;
+        }
         if (!roomData.bossSkills.length) {
           sSel.innerHTML = `<option value="">등록된 보스 스킬 없음</option>`;
         } else {
@@ -1150,14 +1168,17 @@
       function renderChat() {
         const wrap = $('chatList');
         if (!roomData.chats.length) {
-          wrap.innerHTML = `<div class="text-center py-4 text-slate-500">대화를 시작해보세요.</div>`;
+          wrap.innerHTML = `<div class="text-center py-4 text-slate-500">채팅 내역이 없습니다.</div>`;
           return;
         }
-        wrap.innerHTML = roomData.chats.map((m) => `
+        wrap.innerHTML = roomData.chats.slice(-40).map((m) => `
           <div class="flex items-start gap-2">
             <img src="${m.avatar || 'https://placehold.co/32x32/1e293b/94a3b8?text=' + encodeURIComponent((m.sender || '?')[0])}" class="w-7 h-7 rounded-full object-cover border border-slate-700 shrink-0" />
             <div class="min-w-0">
-              <div class="text-[11px] font-bold text-cyan-300">${m.sender} <span class="text-[10px] text-slate-500 font-normal">${m.time}</span></div>
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-white text-[11px]">${m.sender}</span>
+                <span class="text-[10px] font-mono text-slate-500">${m.time}</span>
+              </div>
               <div class="text-slate-200 break-words">${m.text}</div>
             </div>
           </div>
@@ -1166,27 +1187,52 @@
       }
 
       function triggerDots(triggerType) {
-        let total = 0;
         const remaining = [];
+        let dotTotal = 0;
+        const notes = [];
         (roomData.boss.activeStatuses || []).forEach((st) => {
-          if (st.trigger === triggerType && st.effectType === 'dot') {
+          if (st.effectType === 'dot' && st.trigger === triggerType) {
             const d = Math.max(0, Number(st.dmg) || 0);
-            if (d > 0) {
-              roomData.boss.curHp = Math.max(0, roomData.boss.curHp - d);
-              total += d;
-              roomData.logs.unshift({ cancelled: false, title: `상태이상 · ${st.name} 발동`, formula: `보스 지속 피해 -${d}`, time: formatTime() });
-            }
+            dotTotal += d;
+            notes.push(`${st.icon}${st.name}(-${d})`);
             st.remaining -= 1;
+            if (st.remaining > 0) remaining.push(st);
+          } else {
+            remaining.push(st);
           }
-          if (st.remaining > 0) remaining.push(st);
         });
         roomData.boss.activeStatuses = remaining;
-        return total;
+        if (dotTotal > 0) {
+          roomData.boss.curHp = Math.max(0, roomData.boss.curHp - dotTotal);
+          roomData.logs.unshift({
+            cancelled: false,
+            title: `[지속피해] ${notes.join(', ')} → -${dotTotal}`,
+            formula: `${triggerType === 'boss_turn' ? '보스 행동 시' : '플레이어 행동 시'} 자동 발동`,
+            time: formatTime()
+          });
+        }
+      }
+
+      function getActorById(actorId) {
+        if (!actorId) return null;
+        if (actorId.startsWith('s:')) {
+          const sm = (roomData.summons || []).find((s) => 's:' + s.id === actorId);
+          if (!sm) return null;
+          const stats = Array.isArray(sm.stats) && sm.stats.length ? sm.stats : [
+            { id: 'sm_atk', name: '공격력', value: Number(sm.atk) || 10 },
+            { id: 'sm_agi', name: '민첩', value: Number(sm.agi) || 10 }
+          ];
+          const skills = Array.isArray(sm.skills) && sm.skills.length ? sm.skills : [
+            { id: 'sm_basic', name: `${sm.name} 공격`, action: 'attack', type: 'fixed', value: 0, statId: stats[0].id, statusIds: [] }
+          ];
+          return { ...sm, isSummon: true, name: `🐾 ${sm.name}`, stats, skills };
+        }
+        return characters.find((c) => c.id === actorId) || null;
       }
 
       function executeAction() {
-        const ch = characters.find((c) => c.id === activeCharId);
-        if (!ch) return toast('먼저 캐릭터를 선택하세요.', 'warn');
+        const ch = getActorById(activeCharId);
+        if (!ch) return toast('먼저 캐릭터 또는 소환수를 선택하세요.', 'warn');
         const sk = (ch.skills || []).find((s) => s.id === activeSkillId);
         if (!sk) return toast('스킬을 선택하세요.', 'warn');
 
@@ -1216,8 +1262,26 @@
           const action = sk.action || 'attack';
           if (action === 'summon') {
             const smHp = Math.max(1, Number(sk.value) || 50);
-            roomData.summons.push({ id: 'sm_' + Date.now(), name: sk.name, maxHp: smHp, curHp: smHp, owner: ch.name });
-            const fText = `판정 성공 (${statVal} - ${diceValue} = ${base}) → 🐾 ${sk.name} (HP ${smHp}) 소환!`;
+            const smAtk = Math.max(0, Number(sk.summonAtk ?? 10));
+            const smAgi = Math.max(0, Number(sk.summonAgi ?? 10));
+            const newSm = {
+              id: 'sm_' + Date.now(),
+              name: sk.name,
+              maxHp: smHp,
+              curHp: smHp,
+              atk: smAtk,
+              agi: smAgi,
+              owner: ch.name,
+              stats: [
+                { id: 'sm_atk', name: '공격력', value: smAtk },
+                { id: 'sm_agi', name: '민첩', value: smAgi }
+              ],
+              skills: [
+                { id: 'sm_basic_' + Date.now(), name: `${sk.name} 공격`, action: 'attack', type: 'fixed', value: 0, statId: 'sm_atk', statusIds: [] }
+              ]
+            };
+            roomData.summons.push(newSm);
+            const fText = `판정 성공 (${statVal} - ${diceValue} = ${base}) → 🐾 ${sk.name} (HP ${smHp} / 공격 ${smAtk} / 민첩 ${smAgi}) 소환!`;
             banner.className = 'rounded-xl border border-cyan-500/50 bg-cyan-950/30 p-3.5 space-y-1';
             badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300';
             badge.textContent = '소환';
@@ -1299,15 +1363,39 @@
         const roll = sk.diceSides > 0 ? Math.floor(Math.random() * sk.diceSides) + 1 : 0;
         const dmg = (Number(sk.baseDmg) || 0) + roll;
         const tVal = $('bossTargetSelect').value;
-        const targets = tVal === 'ALL'
-          ? [...characters, ...roomData.summons]
-          : tVal.startsWith('c:') ? characters.filter((x) => 'c:' + x.id === tVal)
-          : roomData.summons.filter((x) => 's:' + x.id === tVal);
+        let targets = [];
+        let targetNote = '';
+
+        if (tVal === 'ALL') {
+          targets = [...characters, ...roomData.summons];
+          targetNote = '전체 파티';
+        } else if (tVal === 'RANDOM') {
+          const allTargets = [...characters, ...roomData.summons];
+          const aliveTargets = allTargets.filter((t) => (t.curHp ?? t.maxHp ?? 100) > 0);
+          const pool = aliveTargets.length ? aliveTargets : allTargets;
+          if (pool.length) {
+            const picked = pool[Math.floor(Math.random() * pool.length)];
+            targets = [picked];
+            targetNote = `🎲 랜덤 → ${picked.name}`;
+          }
+        } else if (tVal.startsWith('c:')) {
+          targets = characters.filter((x) => 'c:' + x.id === tVal);
+          targetNote = targets[0] ? targets[0].name : '';
+        } else {
+          targets = roomData.summons.filter((x) => 's:' + x.id === tVal);
+          targetNote = targets[0] ? `🐾 ${targets[0].name}` : '';
+        }
+
         targets.forEach((t) => {
           t.curHp = Math.max(0, (t.curHp ?? t.maxHp ?? 100) - dmg);
         });
-        roomData.logs.unshift({ cancelled: false, title: `[BOSS] ${sk.name} → ${dmg} 피해`, formula: `기본 ${sk.baseDmg} + 주사위 ${roll}`, time: formatTime() });
-        toast(`보스 스킬 발동! ${dmg} 피해`, 'danger');
+        roomData.logs.unshift({
+          cancelled: false,
+          title: `[BOSS] ${sk.name}${targetNote ? ` (${targetNote})` : ''} → ${dmg} 피해`,
+          formula: `기본 ${sk.baseDmg} + 주사위 ${roll}`,
+          time: formatTime()
+        });
+        toast(`보스 스킬 발동! ${targetNote ? targetNote + '에게 ' : ''}${dmg} 피해`, 'danger');
         saveLocal();
         renderAll();
       }
@@ -1429,6 +1517,15 @@
             return `<button type="button" data-sid="${s.id}" class="st-chip px-2 py-0.5 rounded-full border text-[10px] font-bold ${active ? statusColorClasses(s.color) : 'bg-slate-950 border-slate-700 text-slate-500'}">${s.icon} ${s.name} <span class="opacity-75 font-normal">${effShort}</span></button>`;
           }).join('');
           const valLabel = sk.action === 'summon' ? '소환 HP' : sk.type === 'stack' ? '스택당' : sk.type === 'hp_percent' ? '비례%' : '고정';
+          const summonStatInputs = sk.action === 'summon' ? `
+            <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-800/80">
+              <span class="text-[10px] text-cyan-300 font-bold">소환수 스텟:</span>
+              <span class="text-[10px] text-slate-400">공격력</span>
+              <input type="number" min="0" value="${sk.summonAtk ?? 10}" class="sk-sm-atk w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-cyan-200 outline-none" />
+              <span class="text-[10px] text-slate-400">민첩</span>
+              <input type="number" min="0" value="${sk.summonAgi ?? 10}" class="sk-sm-agi w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-emerald-200 outline-none" />
+            </div>
+          ` : '';
           const card = document.createElement('div');
           card.className = 'bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 space-y-2';
           card.innerHTML = `
@@ -1452,6 +1549,7 @@
               <span class="text-[10px] text-slate-400">${valLabel}</span>
               <input type="number" min="0" value="${sk.value}" class="sk-val w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-white outline-none" />
             </div>
+            ${summonStatInputs}
             ${statusChips ? `<div class="flex flex-wrap gap-1 pt-1"><span class="text-[10px] text-slate-400 mr-1">부여 상태이상:</span>${statusChips}</div>` : ''}
           `;
           card.querySelector('.sk-name').oninput = (e) => sk.name = e.target.value;
@@ -1459,6 +1557,10 @@
           card.querySelector('.sk-stat').onchange = (e) => sk.statId = e.target.value;
           card.querySelector('.sk-type').onchange = (e) => { sk.type = e.target.value; renderEditSkills(); };
           card.querySelector('.sk-val').oninput = (e) => sk.value = Number(e.target.value) || 0;
+          const smAtkEl = card.querySelector('.sk-sm-atk');
+          if (smAtkEl) smAtkEl.oninput = (e) => sk.summonAtk = Math.max(0, Number(e.target.value) || 0);
+          const smAgiEl = card.querySelector('.sk-sm-agi');
+          if (smAgiEl) smAgiEl.oninput = (e) => sk.summonAgi = Math.max(0, Number(e.target.value) || 0);
           card.querySelector('.sk-del').onclick = () => { editingChar.skills = editingChar.skills.filter((x) => x.id !== sk.id); renderEditSkills(); };
           card.querySelectorAll('.st-chip').forEach((chip) => {
             chip.onclick = () => {
@@ -1501,12 +1603,13 @@
         const cSel = $('charSelect');
         if (!cSel) return;
         cSel.innerHTML = `<option value="">— 선택 안 함 (관전/빈칸) —</option>` +
-          characters.map((c) => `<option value="${c.id}" ${c.id === activeCharId ? 'selected' : ''}>${c.name}</option>`).join('');
+          characters.map((c) => `<option value="${c.id}" ${c.id === activeCharId ? 'selected' : ''}>${c.name}</option>`).join('') +
+          (roomData.summons || []).map((s) => `<option value="s:${s.id}" ${activeCharId === 's:' + s.id ? 'selected' : ''}>🐾 ${s.name} (소환수 · 공격 ${s.atk ?? 10} / 민첩 ${s.agi ?? 10})</option>`).join('');
 
         const grid = $('skillGrid');
-        const ch = characters.find((c) => c.id === activeCharId);
+        const ch = getActorById(activeCharId);
         if (!ch || !Array.isArray(ch.skills) || ch.skills.length === 0) {
-          grid.innerHTML = `<div class="col-span-full text-xs text-slate-500 text-center py-4 border border-dashed border-slate-800 rounded-xl">${ch ? '등록된 스킬이 없습니다.' : '먼저 캐릭터를 선택하세요.'}</div>`;
+          grid.innerHTML = `<div class="col-span-full text-xs text-slate-500 text-center py-4 border border-dashed border-slate-800 rounded-xl">${ch ? '등록된 스킬이 없습니다.' : '먼저 캐릭터 또는 소환수를 선택하세요.'}</div>`;
           $('allyTargetBox').classList.add('hidden');
           $('stackBox').classList.add('hidden');
           return;
