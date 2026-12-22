@@ -1264,6 +1264,19 @@
             const smHp = Math.max(1, Number(sk.value) || 50);
             const smAtk = Math.max(0, Number(sk.summonAtk ?? 10));
             const smAgi = Math.max(0, Number(sk.summonAgi ?? 10));
+            const customSkills = Array.isArray(sk.summonSkills) && sk.summonSkills.length
+              ? sk.summonSkills.map((ssk, idx) => ({
+                  id: 'sm_sk_' + Date.now() + '_' + idx,
+                  name: (ssk.name || '소환수 스킬').trim(),
+                  action: ssk.action || 'attack',
+                  type: ssk.type || 'fixed',
+                  value: Math.max(0, Number(ssk.value) || 0),
+                  statId: 'sm_atk',
+                  statusIds: []
+                }))
+              : [
+                  { id: 'sm_basic_' + Date.now(), name: `${sk.name} 공격`, action: 'attack', type: 'fixed', value: 0, statId: 'sm_atk', statusIds: [] }
+                ];
             const newSm = {
               id: 'sm_' + Date.now(),
               name: sk.name,
@@ -1276,12 +1289,10 @@
                 { id: 'sm_atk', name: '공격력', value: smAtk },
                 { id: 'sm_agi', name: '민첩', value: smAgi }
               ],
-              skills: [
-                { id: 'sm_basic_' + Date.now(), name: `${sk.name} 공격`, action: 'attack', type: 'fixed', value: 0, statId: 'sm_atk', statusIds: [] }
-              ]
+              skills: customSkills
             };
             roomData.summons.push(newSm);
-            const fText = `판정 성공 (${statVal} - ${diceValue} = ${base}) → 🐾 ${sk.name} (HP ${smHp} / 공격 ${smAtk} / 민첩 ${smAgi}) 소환!`;
+            const fText = `판정 성공 (${statVal} - ${diceValue} = ${base}) → 🐾 ${sk.name} (HP ${smHp} / 공격 ${smAtk} / 민첩 ${smAgi} / 스킬 ${customSkills.length}개) 소환!`;
             banner.className = 'rounded-xl border border-cyan-500/50 bg-cyan-950/30 p-3.5 space-y-1';
             badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300';
             badge.textContent = '소환';
@@ -1518,12 +1529,21 @@
           }).join('');
           const valLabel = sk.action === 'summon' ? '소환 HP' : sk.type === 'stack' ? '스택당' : sk.type === 'hp_percent' ? '비례%' : '고정';
           const summonStatInputs = sk.action === 'summon' ? `
-            <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-800/80">
-              <span class="text-[10px] text-cyan-300 font-bold">소환수 스텟:</span>
-              <span class="text-[10px] text-slate-400">공격력</span>
-              <input type="number" min="0" value="${sk.summonAtk ?? 10}" class="sk-sm-atk w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-cyan-200 outline-none" />
-              <span class="text-[10px] text-slate-400">민첩</span>
-              <input type="number" min="0" value="${sk.summonAgi ?? 10}" class="sk-sm-agi w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-emerald-200 outline-none" />
+            <div class="space-y-2 pt-2 border-t border-slate-800/80">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] text-cyan-300 font-bold">소환수 스텟:</span>
+                <span class="text-[10px] text-slate-400">공격력</span>
+                <input type="number" min="0" value="${sk.summonAtk ?? 10}" class="sk-sm-atk w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-cyan-200 outline-none" />
+                <span class="text-[10px] text-slate-400">민첩</span>
+                <input type="number" min="0" value="${sk.summonAgi ?? 10}" class="sk-sm-agi w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-emerald-200 outline-none" />
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] text-amber-300 font-bold">🐾 소환수 전용 스킬</span>
+                  <button type="button" class="sk-sm-add-skill px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-amber-200">+ 스킬 추가</button>
+                </div>
+                <div class="sk-sm-skills-list space-y-1.5"></div>
+              </div>
             </div>
           ` : '';
           const card = document.createElement('div');
@@ -1561,6 +1581,47 @@
           if (smAtkEl) smAtkEl.oninput = (e) => sk.summonAtk = Math.max(0, Number(e.target.value) || 0);
           const smAgiEl = card.querySelector('.sk-sm-agi');
           if (smAgiEl) smAgiEl.oninput = (e) => sk.summonAgi = Math.max(0, Number(e.target.value) || 0);
+          const smAddBtn = card.querySelector('.sk-sm-add-skill');
+          const smListWrap = card.querySelector('.sk-sm-skills-list');
+          if (smAddBtn && smListWrap) {
+            if (!Array.isArray(sk.summonSkills)) sk.summonSkills = [];
+            smAddBtn.onclick = () => {
+              sk.summonSkills.push({ name: '소환수 공격', action: 'attack', type: 'fixed', value: 5 });
+              renderEditSkills();
+            };
+            if (!sk.summonSkills.length) {
+              smListWrap.innerHTML = `<div class="text-[10px] text-slate-500">비워두면 기본 공격 1개가 자동 생성됩니다.</div>`;
+            } else {
+              sk.summonSkills.forEach((ssk, sIdx) => {
+                const sRow = document.createElement('div');
+                sRow.className = 'flex flex-wrap items-center gap-1.5 bg-slate-900/70 border border-slate-800 rounded-lg p-1.5';
+                sRow.innerHTML = `
+                  <input type="text" value="${ssk.name || ''}" placeholder="스킬명" class="ssk-name flex-1 min-w-[80px] bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-[11px] text-white outline-none" />
+                  <select class="ssk-action bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-[10px] text-white outline-none">
+                    <option value="attack" ${(ssk.action || 'attack') === 'attack' ? 'selected' : ''}>공격</option>
+                    <option value="heal" ${ssk.action === 'heal' ? 'selected' : ''}>치료</option>
+                    <option value="buff" ${ssk.action === 'buff' ? 'selected' : ''}>버프</option>
+                  </select>
+                  <select class="ssk-type bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-[10px] text-white outline-none">
+                    <option value="fixed" ${(ssk.type || 'fixed') === 'fixed' ? 'selected' : ''}>고정</option>
+                    <option value="stack" ${ssk.type === 'stack' ? 'selected' : ''}>스택</option>
+                    <option value="hp_percent" ${ssk.type === 'hp_percent' ? 'selected' : ''}>비례%</option>
+                  </select>
+                  <input type="number" min="0" value="${ssk.value ?? 0}" class="ssk-val w-12 bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-[11px] font-mono text-white outline-none" />
+                  <button type="button" class="ssk-del text-slate-500 hover:text-rose-400 font-bold px-1">×</button>
+                `;
+                sRow.querySelector('.ssk-name').oninput = (e) => ssk.name = e.target.value;
+                sRow.querySelector('.ssk-action').onchange = (e) => ssk.action = e.target.value;
+                sRow.querySelector('.ssk-type').onchange = (e) => ssk.type = e.target.value;
+                sRow.querySelector('.ssk-val').oninput = (e) => ssk.value = Math.max(0, Number(e.target.value) || 0);
+                sRow.querySelector('.ssk-del').onclick = () => {
+                  sk.summonSkills.splice(sIdx, 1);
+                  renderEditSkills();
+                };
+                smListWrap.appendChild(sRow);
+              });
+            }
+          }
           card.querySelector('.sk-del').onclick = () => { editingChar.skills = editingChar.skills.filter((x) => x.id !== sk.id); renderEditSkills(); };
           card.querySelectorAll('.st-chip').forEach((chip) => {
             chip.onclick = () => {
