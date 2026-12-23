@@ -256,8 +256,8 @@
         </button>
       </div>
 
-      <!-- 캐릭터 저장소 & 보스 저장소 -->
-      <div class="pt-3 border-t border-slate-800 grid grid-cols-2 gap-2">
+      <!-- 캐릭터 저장소 & 보스 저장소 & 일반 몬스터 저장소 -->
+      <div class="pt-3 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-2">
         <button id="startOpenRepoBtn" type="button"
           class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300 transition">
           내 캐릭터 저장소
@@ -265,6 +265,10 @@
         <button id="startOpenBossRepoBtn" type="button"
           class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-purple-300 transition">
           보스 저장소
+        </button>
+        <button id="startOpenMonsterRepoBtn" type="button"
+          class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 transition">
+          몬스터 저장소
         </button>
       </div>
 
@@ -361,6 +365,7 @@
         <button id="openBgModalBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-300">배경 사진</button>
         <button id="openRepoBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300">내 캐릭터 저장소</button>
         <button id="openBossRepoBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-purple-300">보스 저장소</button>
+        <button id="openMonsterRepoBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300">몬스터 저장소</button>
         <button id="switchModeBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">모드 전환</button>
         <button id="goHomeBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">홈으로</button>
       </div>
@@ -398,6 +403,14 @@
       <div class="relative w-full h-7 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
         <div id="bossHpBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
         <div id="bossHpText" class="absolute inset-0 flex items-center justify-center text-xs font-mono font-bold text-white drop-shadow">보스 HP 미설정</div>
+      </div>
+
+      <!-- 추가 소환된 보스(다중 보스) 목록 -->
+      <div id="extraBossesWrap" class="hidden pt-2 border-t border-slate-800/80 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold text-purple-300">추가 소환된 보스</span>
+        </div>
+        <div id="extraBossList" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
       </div>
 
       <!-- GM 전용 보스 공격 패널 -->
@@ -457,6 +470,21 @@
           </button>
         </div>
       </div>
+    </section>
+
+    <!-- 일반 몬스터 전용 바 -->
+    <section class="bg-slate-900 border border-amber-500/30 rounded-2xl p-4 space-y-3 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">MONSTER</span>
+          <span class="text-sm font-extrabold text-white">일반 몬스터</span>
+        </div>
+        <div class="gm-only hidden flex items-center gap-1.5">
+          <button id="quickAddMonsterBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-[11px] font-bold text-amber-200">+ 일반 몬스터 추가</button>
+          <button id="openMonsterRepoFromBarBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-amber-300">몬스터 저장소 열기</button>
+        </div>
+      </div>
+      <div id="monsterBarList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
     </section>
 
     <!-- 상단 배너형 배경 사진 섹션 -->
@@ -821,7 +849,6 @@
         <button id="closeBgmModalBtn" type="button" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1">닫기</button>
       </div>
       <div class="p-4 space-y-4">
-        <!-- 현재 재생 상태 -->
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
           <div class="min-w-0">
             <div class="text-[10px] font-bold text-pink-300">현재 재생 상태</div>
@@ -830,7 +857,6 @@
           <button id="bgmStopBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-bold text-rose-300 shrink-0">정지</button>
         </div>
 
-        <!-- 유튜브 링크 입력 -->
         <div class="space-y-1.5">
           <label for="bgmYtUrlInput" class="block text-xs font-bold text-slate-300">유튜브 링크로 재생 (방 데이터에 저장됨)</label>
           <div class="flex gap-2">
@@ -840,7 +866,6 @@
           </div>
         </div>
 
-        <!-- 로컬 오디오 파일 선택 -->
         <div class="space-y-1.5 pt-2 border-t border-slate-800">
           <label class="block text-xs font-bold text-slate-300">내 컴퓨터/기기 음악 파일 재생 (mp3, wav, ogg, m4a)</label>
           <div class="flex flex-wrap items-center gap-2">
@@ -852,7 +877,6 @@
           </div>
         </div>
 
-        <!-- 볼륨 & 반복 설정 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
           <div class="space-y-1">
             <div class="flex items-center justify-between">
@@ -867,7 +891,6 @@
           </label>
         </div>
 
-        <!-- 실제 오디오 / 유튜브 플레이어 영역 -->
         <div id="bgmPlayerWrap" class="hidden space-y-2 pt-2 border-t border-slate-800">
           <audio id="bgmAudioEl" controls loop class="hidden w-full h-10"></audio>
           <div id="bgmYtWrap" class="hidden space-y-1.5">
@@ -884,7 +907,7 @@
     </div>
   </div>
 
-  <!-- 플레이어용 방 BGM 공유 미니 바 (GM이 유튜브 BGM을 틀었을 때 표시) -->
+  <!-- 플레이어용 방 BGM 공유 미니 바 -->
   <div id="playerBgmBar" class="fixed bottom-4 right-4 z-[85] hidden w-72 max-w-[calc(100vw-2rem)] bg-slate-900/95 border border-pink-500/40 rounded-2xl p-3 shadow-2xl backdrop-blur-md space-y-2">
     <div class="flex items-center justify-between gap-2">
       <div class="min-w-0">
@@ -966,13 +989,13 @@
     </div>
   </div>
 
-  <!-- 보스 저장소 모달 -->
+  <!-- 보스 저장소 모달 (개인 전용 · 공유 금지) -->
   <div id="bossRepoModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3 sm:p-5">
     <div class="w-full max-w-3xl max-h-[92vh] flex flex-col bg-slate-900 border border-purple-500/40 rounded-2xl shadow-2xl overflow-hidden">
       <div class="p-4 border-b border-slate-800 flex items-center justify-between">
         <div>
-          <h2 class="text-base font-extrabold text-purple-300">보스 저장소</h2>
-          <p class="text-[11px] text-slate-400 mt-0.5">보스를 저장해 두고 현재 방에 바로 불러올 수 있습니다.</p>
+          <h2 class="text-base font-extrabold text-purple-300">보스 저장소 (개인 전용)</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">내 브라우저에만 보관되며 다른 플레이어와 공유되지 않습니다.</p>
         </div>
         <button id="closeBossRepoBtn" type="button" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1">닫기</button>
       </div>
@@ -1022,9 +1045,74 @@
 
       <div class="p-3.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
         <button id="deleteBossRepoBtn" type="button" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-bold">보스 삭제</button>
-        <div class="flex items-center gap-2">
-          <button id="applyBossToRoomBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 text-xs font-bold">현재 방 보스로 적용</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="summonExtraBossBtn" type="button" class="gm-only hidden px-4 py-2 rounded-xl bg-purple-600/25 hover:bg-purple-600/35 border border-purple-500/40 text-purple-200 text-xs font-bold">+ 보스 추가 소환</button>
+          <button id="applyBossToRoomBtn" type="button" class="gm-only hidden px-4 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 text-xs font-bold">현재 방 보스로 적용</button>
           <button id="saveBossRepoBtn" type="button" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold">저장하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 일반 몬스터 저장소 모달 (개인 전용 · 공유 금지) -->
+  <div id="monsterRepoModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3 sm:p-5">
+    <div class="w-full max-w-3xl max-h-[92vh] flex flex-col bg-slate-900 border border-amber-500/40 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-extrabold text-amber-300">일반 몬스터 저장소 (개인 전용)</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">내 브라우저에만 보관되며 다른 플레이어와 공유되지 않습니다.</p>
+        </div>
+        <button id="closeMonsterRepoBtn" type="button" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1">닫기</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div class="md:col-span-4 space-y-2">
+          <button id="newMonsterRepoBtn" type="button" class="w-full py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs font-bold">+ 새 몬스터</button>
+          <div id="monsterRepoList" class="space-y-1.5 max-h-96 overflow-y-auto"></div>
+        </div>
+
+        <div class="md:col-span-8 space-y-4">
+          <div class="flex flex-wrap items-center gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+            <img id="editMonsterAvatarPreview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="몬스터 프로필" class="w-14 h-14 rounded-xl object-cover border border-amber-500/40 shrink-0" />
+            <div class="flex-1 min-w-[160px] space-y-1.5">
+              <div class="flex flex-wrap gap-1.5">
+                <input id="editMonsterRepoName" type="text" placeholder="몬스터 이름" class="flex-1 min-w-[120px] bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none" />
+                <div class="flex items-center gap-1">
+                  <label class="text-[11px] text-amber-300 font-bold">최대 HP</label>
+                  <input id="editMonsterRepoMaxHp" type="number" min="1" value="100" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-amber-200 outline-none" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <input id="editMonsterAvatarUrl" type="text" placeholder="몬스터 이미지 URL" class="flex-1 min-w-[120px] bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white outline-none" />
+                <label class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-cyan-300 cursor-pointer">
+                  업로드
+                  <input id="editMonsterAvatarFile" type="file" accept="image/*" class="hidden" />
+                </label>
+                <button id="editMonsterAvatarClear" type="button" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] text-rose-300">제거</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-300">몬스터 스텟</span>
+              <button id="addMonsterStatBtn" type="button" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-200">+ 스텟 추가</button>
+            </div>
+            <div id="editMonsterStatsList" class="space-y-1.5"></div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="editMonsterRepoMemo" class="block text-xs font-bold text-amber-300">몬스터 메모 / 패턴</label>
+            <textarea id="editMonsterRepoMemo" rows="4" placeholder="몬스터 특징, 공격 패턴 등을 적어두세요." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none resize-y"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <button id="deleteMonsterRepoBtn" type="button" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-bold">몬스터 삭제</button>
+        <div class="flex items-center gap-2">
+          <button id="summonMonsterToRoomBtn" type="button" class="gm-only hidden px-4 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 text-xs font-bold">+ 현재 방에 소환</button>
+          <button id="saveMonsterRepoBtn" type="button" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">저장하기</button>
         </div>
       </div>
     </div>
@@ -1145,6 +1233,7 @@
       const CHARS_PREFIX = 'trpg_clean_chars_v1_';
       const ROOM_LIST_KEY = 'trpg_clean_room_list_v1';
       const BOSS_REPO_KEY = 'trpg_clean_boss_repo_v1';
+      const MONSTER_REPO_KEY = 'trpg_clean_monster_repo_v1';
       const MY_CHARS_REPO_KEY = 'trpg_clean_my_chars_v1';
       const TURN_SOUND_KEY = 'trpg_clean_turn_sound_v1';
       const PERSONAL_MEMO_KEY = 'trpg_clean_personal_memo_v1';
@@ -1180,7 +1269,7 @@
         });
       }
 
-      // 기기/브라우저별 고정 소유자 식별자 (다른 플레이어와 캐릭터가 공유되지 않도록 분리)
+      // 기기/브라우저별 고정 소유자 식별자
       let userId = safeGetItem(USER_ID_KEY);
       if (!userId) {
         userId = 'u_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
@@ -1320,12 +1409,14 @@
       } catch (e) {}
 
       let roomCode = roomList[0] ? roomList[0].id : 'ROOM-01';
-      let mode = null; // 'player' | 'gm'
-      let activeCharId = null; // 내 캐릭터 ID 또는 'BOSS'
-      let activeStatId = null; // 스텟 ID 또는 'RAW'
+      let mode = null;
+      let activeCharId = null;
+      let activeStatId = null;
       let editingChar = null;
       let bossRepo = [];
       let editingBoss = null;
+      let monsterRepo = [];
+      let editingMonster = null;
       let toastTimer = null;
 
       let lastRollState = { statVal: 0, diceVal: 0, diffVal: 0 };
@@ -1339,6 +1430,10 @@
       try {
         const savedBosses = JSON.parse(safeGetItem(BOSS_REPO_KEY) || '[]');
         if (Array.isArray(savedBosses)) bossRepo = savedBosses;
+      } catch (e) {}
+      try {
+        const savedMonsters = JSON.parse(safeGetItem(MONSTER_REPO_KEY) || '[]');
+        if (Array.isArray(savedMonsters)) monsterRepo = savedMonsters;
       } catch (e) {}
 
       function defaultRoomData() {
@@ -1356,6 +1451,8 @@
               { id: 'bst_2', name: '민첩', value: 0 }
             ]
           },
+          extraBosses: [],
+          monsters: [],
           sceneBg: '',
           bgMode: 'fullscreen',
           bgDim: 55,
@@ -1374,7 +1471,6 @@
       let unsubRoom = null;
       let unsubChars = null;
       let unsubRoomList = null;
-      let unsubBossRepo = null;
       let isRemoteUpdate = false;
 
       function getCurrentRoomName() {
@@ -1558,6 +1654,8 @@
         }
         if (!['fullscreen', 'banner', 'both'].includes(roomData.bgMode)) roomData.bgMode = 'fullscreen';
         roomData.bgDim = Math.max(10, Math.min(90, Number(roomData.bgDim) || 55));
+        if (!Array.isArray(roomData.extraBosses)) roomData.extraBosses = [];
+        if (!Array.isArray(roomData.monsters)) roomData.monsters = [];
         if (typeof roomData.sharedMemo !== 'string') roomData.sharedMemo = '';
         if (!Array.isArray(roomData.logs)) roomData.logs = [];
         if (!Array.isArray(roomData.chats)) roomData.chats = [];
@@ -1594,6 +1692,10 @@
 
       function saveBossRepo() {
         safeSetItem(BOSS_REPO_KEY, JSON.stringify(bossRepo));
+      }
+
+      function saveMonsterRepo() {
+        safeSetItem(MONSTER_REPO_KEY, JSON.stringify(monsterRepo));
       }
 
       function loadLocal() {
@@ -1961,7 +2063,6 @@
         titleEl.textContent = roomData.bgmYtTitle || `유튜브 BGM (${ytId})`;
         linkEl.href = `https://www.youtube.com/watch?v=${ytId}`;
 
-        // GM이 다른 곡으로 바꿨고 플레이어가 듣기 중이면 즉시 새 곡으로 전환
         if (playerBgmActive && playerBgmLoadedId !== ytId) {
           playerBgmLoadedId = ytId;
           iframe.src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&playsinline=1&rel=0&loop=1&playlist=${ytId}`;
@@ -2013,6 +2114,99 @@
         $('bossUndoBtn').disabled = roomData.lastBossHp === null;
       }
 
+      // ===== 추가 보스 / 일반 몬스터 바 렌더링 =====
+      function renderEntityBar(list, wrapId, isBoss) {
+        const wrap = $(wrapId);
+        if (!wrap) return;
+        const arr = Array.isArray(list) ? list : [];
+        if (!arr.length) {
+          wrap.innerHTML = isBoss
+            ? ''
+            : `<div class="col-span-full text-xs text-slate-500 py-2">소환된 일반 몬스터가 없습니다.</div>`;
+          return;
+        }
+        const accent = isBoss ? 'purple' : 'amber';
+        wrap.innerHTML = arr.map((m) => {
+          const maxHp = Math.max(1, Number(m.maxHp) || 100);
+          const curHp = Math.max(0, Math.min(maxHp, Number(m.curHp ?? maxHp)));
+          const pct = Math.round((curHp / maxHp) * 100);
+          const fb = makeAvatarSvg(isBoss ? 'BOSS' : 'MOB', isBoss ? '#3b0764' : '#451a03', isBoss ? '#e9d5ff' : '#fde68a');
+          const imgSrc = m.avatar || fb;
+          return `
+            <div class="bg-slate-950/75 border border-${accent}-500/40 rounded-xl p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2 text-xs font-bold">
+                <div class="flex items-center gap-2 min-w-0">
+                  <img src="${imgSrc}" data-fb="${fb}" alt="" class="safe-avatar w-7 h-7 rounded-lg object-cover border border-${accent}-500/40 shrink-0" />
+                  <div class="min-w-0">
+                    <div class="text-white truncate">${m.name || (isBoss ? '보스' : '몬스터')} ${curHp <= 0 ? '<span class="text-rose-400 text-[10px]">(처치됨)</span>' : ''}</div>
+                    ${m.memo ? `<div class="text-[10px] text-slate-400 truncate">${m.memo}</div>` : ''}
+                  </div>
+                </div>
+                <span class="font-mono text-${accent}-300 shrink-0">${curHp}/${maxHp}</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden">
+                <div class="h-full bg-${accent}-500 transition-all" style="width:${pct}%"></div>
+              </div>
+              ${mode === 'gm' ? `
+                <div class="flex flex-wrap items-center gap-1 pt-0.5">
+                  <button type="button" data-ent-delta="-10" data-ent-id="${m.id}" class="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[10px] font-mono font-bold text-rose-300">-10</button>
+                  <button type="button" data-ent-delta="-5" data-ent-id="${m.id}" class="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[10px] font-mono font-bold text-rose-300">-5</button>
+                  <button type="button" data-ent-delta="5" data-ent-id="${m.id}" class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-mono font-bold text-emerald-300">+5</button>
+                  <button type="button" data-ent-delta="10" data-ent-id="${m.id}" class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-mono font-bold text-emerald-300">+10</button>
+                  <button type="button" data-ent-reset="${m.id}" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-cyan-300">초기화</button>
+                  <button type="button" data-ent-del="${m.id}" class="ml-auto px-2 py-0.5 rounded bg-slate-800 border border-rose-500/40 text-[10px] font-bold text-rose-300">제거</button>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        wrap.querySelectorAll('img.safe-avatar').forEach((img) => {
+          img.onerror = () => { img.onerror = null; img.src = img.dataset.fb || EMPTY_IMG; };
+        });
+        wrap.querySelectorAll('[data-ent-delta]').forEach((btn) => {
+          btn.onclick = () => {
+            if (mode !== 'gm') return;
+            const target = arr.find((x) => x.id === btn.dataset.entId);
+            if (!target) return;
+            target.curHp = Math.max(0, Math.min(target.maxHp, (Number(target.curHp) || 0) + Number(btn.dataset.entDelta)));
+            saveRoomOnly();
+            renderAll();
+          };
+        });
+        wrap.querySelectorAll('[data-ent-reset]').forEach((btn) => {
+          btn.onclick = () => {
+            if (mode !== 'gm') return;
+            const target = arr.find((x) => x.id === btn.dataset.entReset);
+            if (!target) return;
+            target.curHp = target.maxHp;
+            saveRoomOnly();
+            renderAll();
+          };
+        });
+        wrap.querySelectorAll('[data-ent-del]').forEach((btn) => {
+          btn.onclick = () => {
+            if (mode !== 'gm') return;
+            const id = btn.dataset.entDel;
+            if (isBoss) roomData.extraBosses = (roomData.extraBosses || []).filter((x) => x.id !== id);
+            else roomData.monsters = (roomData.monsters || []).filter((x) => x.id !== id);
+            saveRoomOnly();
+            renderAll();
+          };
+        });
+      }
+
+      function renderExtraBosses() {
+        const hasExtra = Array.isArray(roomData.extraBosses) && roomData.extraBosses.length > 0;
+        const wrap = $('extraBossesWrap');
+        if (wrap) wrap.classList.toggle('hidden', !hasExtra);
+        renderEntityBar(roomData.extraBosses, 'extraBossList', true);
+      }
+
+      function renderMonsters() {
+        renderEntityBar(roomData.monsters, 'monsterBarList', false);
+      }
+
       function getEntityAgility(stats) {
         const st = (stats || []).find((s) => /민첩|속도|agi/i.test(s.name));
         return st ? Number(st.value) || 0 : 0;
@@ -2056,7 +2250,6 @@
         return list;
       }
 
-      // 현재 턴의 캐릭터가 HP 0(행동불가)이 되면 다음 행동 가능한 차례로 자동 이동
       let autoSkipPending = false;
       function autoSkipIncapacitatedTurn(reasonNote = '') {
         const list = getSortedTurnList();
@@ -2086,7 +2279,6 @@
         return true;
       }
 
-      // 현재 플레이어의 턴 권한 및 행동 가능 상태 판별
       function getTurnPermissionState() {
         const list = getSortedTurnList();
         const curActor = list.length ? list[(Number(roomData.turnIndex) || 0) % list.length] : null;
@@ -2297,7 +2489,6 @@
         const curIdx = (Number(roomData.turnIndex) || 0) % list.length;
         const curActor = list[curIdx];
 
-        // 현재 차례가 이미 행동불가(HP 0)이고 행동 가능한 다른 대상이 있으면 권한 클라이언트에서 즉시 자동 턴 넘김
         if (curActor && curActor.isDead && list.some((a) => !a.isDead) && (mode === 'gm' || curActor.isMine) && !autoSkipPending) {
           autoSkipPending = true;
           setTimeout(() => {
@@ -3137,7 +3328,6 @@
         wrap.scrollTop = wrap.scrollHeight;
       }
 
-      // 개인 보관함에 있던 내 캐릭터를 현재 방으로 참가시키는 헬퍼
       function importPersonalCharToRoom(savedChar) {
         if (!savedChar) return null;
         const existing = characters.find((c) => c.id === savedChar.id && isMyChar(c));
@@ -3157,7 +3347,7 @@
         return cloned;
       }
 
-      // ===== 입장 시 캐릭터(프로필) 선택 모달 (본인 캐릭터만 표시) =====
+      // ===== 입장 시 캐릭터(프로필) 선택 모달 =====
       function openCharSelectModal() {
         const list = $('charSelectModalList');
         const myRoomChars = characters.filter(isMyChar);
@@ -3387,7 +3577,7 @@
         });
       }
 
-      // ===== 보스 저장소 =====
+      // ===== 보스 저장소 (개인 전용) =====
       function createBlankBoss() {
         return {
           id: 'boss_' + Date.now(),
@@ -3477,8 +3667,101 @@
         });
       }
 
+      // ===== 일반 몬스터 저장소 (개인 전용) =====
+      function createBlankMonster() {
+        return {
+          id: 'mob_' + Date.now(),
+          name: '새 몬스터',
+          maxHp: 100,
+          avatar: '',
+          memo: '',
+          stats: [
+            { id: 'mst_' + Date.now() + '_1', name: '공격력', value: 8 },
+            { id: 'mst_' + Date.now() + '_2', name: '민첩', value: 6 }
+          ]
+        };
+      }
+
+      function openMonsterRepoModal() {
+        if (!editingMonster) {
+          editingMonster = monsterRepo[0] ? JSON.parse(JSON.stringify(monsterRepo[0])) : createBlankMonster();
+        }
+        renderMonsterRepoList();
+        renderMonsterRepoEditor();
+        $('monsterRepoModal').classList.remove('hidden');
+        $('monsterRepoModal').classList.add('flex');
+      }
+
+      function renderMonsterRepoList() {
+        const wrap = $('monsterRepoList');
+        if (!wrap) return;
+        if (!monsterRepo.length) {
+          wrap.innerHTML = `<div class="text-[11px] text-slate-500 py-3 text-center">저장된 몬스터가 없습니다.<br/>우측에서 작성 후 [저장하기]를 누르세요.</div>`;
+          return;
+        }
+        wrap.innerHTML = monsterRepo.map((m) => `
+          <button type="button" data-em="${m.id}" class="w-full flex items-center justify-between gap-2 text-left px-3 py-2 rounded-xl border text-xs font-bold transition ${
+            editingMonster && editingMonster.id === m.id ? 'bg-amber-500/20 border-amber-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-300'
+          }">
+            <span class="truncate">${m.name}</span>
+            <span class="text-[10px] font-mono text-amber-300 shrink-0">HP ${m.maxHp}</span>
+          </button>
+        `).join('');
+        wrap.querySelectorAll('[data-em]').forEach((btn) => {
+          btn.onclick = () => {
+            const found = monsterRepo.find((x) => x.id === btn.dataset.em);
+            if (found) {
+              editingMonster = JSON.parse(JSON.stringify(found));
+              renderMonsterRepoList();
+              renderMonsterRepoEditor();
+            }
+          };
+        });
+      }
+
+      function renderMonsterRepoEditor() {
+        if (!editingMonster) return;
+        $('editMonsterRepoName').value = editingMonster.name || '';
+        $('editMonsterRepoMaxHp').value = editingMonster.maxHp ?? 100;
+        $('editMonsterRepoMemo').value = editingMonster.memo || '';
+        const fb = makeAvatarSvg('MOB', '#451a03', '#fde68a');
+        setSafeImgSrc($('editMonsterAvatarPreview'), editingMonster.avatar || fb, fb);
+        $('editMonsterAvatarUrl').value = (editingMonster.avatar && !editingMonster.avatar.startsWith('data:')) ? editingMonster.avatar : '';
+        renderEditMonsterStats();
+      }
+
+      function renderEditMonsterStats() {
+        const wrap = $('editMonsterStatsList');
+        wrap.innerHTML = '';
+        if (!Array.isArray(editingMonster.stats)) editingMonster.stats = [];
+        editingMonster.stats.forEach((st) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-1.5';
+          row.innerHTML = `
+            <input type="text" placeholder="몬스터 스텟 이름" class="mst-name flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none" />
+            <span class="text-[10px] text-slate-400">수치</span>
+            <input type="number" class="mst-val w-20 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-amber-300 outline-none" />
+            <button type="button" class="mst-del text-slate-500 hover:text-rose-400 font-bold px-1.5">×</button>
+          `;
+          const nameInput = row.querySelector('.mst-name');
+          const valInput = row.querySelector('.mst-val');
+          nameInput.value = st.name || '';
+          valInput.value = st.value ?? 0;
+
+          nameInput.oninput = (e) => { st.name = e.target.value; };
+          valInput.oninput = (e) => { st.value = Number(e.target.value) || 0; };
+          row.querySelector('.mst-del').onclick = () => {
+            editingMonster.stats = editingMonster.stats.filter((x) => x.id !== st.id);
+            renderEditMonsterStats();
+          };
+          wrap.appendChild(row);
+        });
+      }
+
       function renderAll() {
         renderBoss();
+        renderExtraBosses();
+        renderMonsters();
         renderBackground();
         renderPlayerBgmBar();
         renderTurnOrder();
@@ -3615,6 +3898,19 @@
       $('startOpenBossRepoBtn').onclick = openBossRepoModal;
       $('openBossRepoBtn').onclick = openBossRepoModal;
       $('closeBossRepoBtn').onclick = () => { $('bossRepoModal').classList.add('hidden'); $('bossRepoModal').classList.remove('flex'); };
+
+      $('startOpenMonsterRepoBtn').onclick = openMonsterRepoModal;
+      $('openMonsterRepoBtn').onclick = openMonsterRepoModal;
+      $('openMonsterRepoFromBarBtn').onclick = openMonsterRepoModal;
+      $('closeMonsterRepoBtn').onclick = () => { $('monsterRepoModal').classList.add('hidden'); $('monsterRepoModal').classList.remove('flex'); };
+      $('quickAddMonsterBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        const idx = (roomData.monsters || []).length + 1;
+        roomData.monsters.push({ id: 'mob_' + Date.now(), name: `몬스터 ${idx}`, maxHp: 100, curHp: 100, avatar: '', memo: '', stats: [{ id: 'ms_' + Date.now(), name: '민첩', value: 5 }] });
+        saveRoomOnly();
+        renderAll();
+        toast(`몬스터 ${idx} 추가 완료!`, 'success');
+      };
 
       $('modalCreateCharBtn').onclick = () => {
         $('charSelectModal').classList.add('hidden');
@@ -4200,9 +4496,10 @@
         }
         saveBossRepo();
         renderBossRepoList();
-        toast(`'${editingBoss.name}' 보스 저장 완료!`, 'success');
+        toast(`'${editingBoss.name}' 보스 저장 완료! (개인 보관)`, 'success');
       };
       $('applyBossToRoomBtn').onclick = () => {
+        if (mode !== 'gm') return toast('보스 적용은 GM 전용 기능입니다.', 'warn');
         if (!editingBoss) return;
         const maxHp = Math.max(1, Number(editingBoss.maxHp) || 300);
         roomData.lastBossHp = roomData.boss.curHp;
@@ -4218,6 +4515,25 @@
         if (mode) renderAll();
         toast(`현재 방 보스로 '${roomData.boss.name}'(HP ${maxHp}) 적용 완료!`, 'success');
       };
+      $('summonExtraBossBtn').onclick = () => {
+        if (mode !== 'gm') return toast('보스 소환은 GM 전용 기능입니다.', 'warn');
+        if (!editingBoss) return;
+        const maxHp = Math.max(1, Number(editingBoss.maxHp) || 300);
+        if (!Array.isArray(roomData.extraBosses)) roomData.extraBosses = [];
+        const cloned = {
+          id: 'eboss_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          name: (editingBoss.name || '').trim() || '보스',
+          maxHp,
+          curHp: maxHp,
+          avatar: editingBoss.avatar || '',
+          memo: editingBoss.memo || '',
+          stats: JSON.parse(JSON.stringify(editingBoss.stats || []))
+        };
+        roomData.extraBosses.push(cloned);
+        saveRoomOnly();
+        if (mode) renderAll();
+        toast(`추가 보스 '${cloned.name}'(HP ${maxHp}) 소환 완료!`, 'success');
+      };
       $('deleteBossRepoBtn').onclick = () => {
         if (!editingBoss) return;
         bossRepo = bossRepo.filter((b) => b.id !== editingBoss.id);
@@ -4226,6 +4542,80 @@
         renderBossRepoList();
         renderBossRepoEditor();
         toast('보스 삭제 완료', 'info');
+      };
+
+      // 일반 몬스터 저장소 이벤트
+      $('newMonsterRepoBtn').onclick = () => {
+        editingMonster = createBlankMonster();
+        renderMonsterRepoList();
+        renderMonsterRepoEditor();
+      };
+      $('editMonsterRepoName').oninput = (e) => { if (editingMonster) editingMonster.name = e.target.value; };
+      $('editMonsterRepoMaxHp').oninput = (e) => { if (editingMonster) editingMonster.maxHp = Math.max(1, Number(e.target.value) || 1); };
+      $('editMonsterRepoMemo').oninput = (e) => { if (editingMonster) editingMonster.memo = e.target.value; };
+      $('editMonsterAvatarUrl').onchange = (e) => {
+        if (!editingMonster) return;
+        editingMonster.avatar = e.target.value.trim();
+        renderMonsterRepoEditor();
+      };
+      $('editMonsterAvatarFile').onchange = (e) => {
+        const f = e.target.files[0];
+        if (!f || !editingMonster) return;
+        compressImage(f, 320, (url) => {
+          editingMonster.avatar = url;
+          renderMonsterRepoEditor();
+        });
+        e.target.value = '';
+      };
+      $('editMonsterAvatarClear').onclick = () => {
+        if (!editingMonster) return;
+        editingMonster.avatar = '';
+        renderMonsterRepoEditor();
+      };
+      $('addMonsterStatBtn').onclick = () => {
+        if (!editingMonster) return;
+        if (!Array.isArray(editingMonster.stats)) editingMonster.stats = [];
+        editingMonster.stats.push({ id: 'mst_' + Date.now(), name: '새 스텟', value: 6 });
+        renderEditMonsterStats();
+      };
+      $('saveMonsterRepoBtn').onclick = () => {
+        if (!editingMonster) return;
+        editingMonster.name = (editingMonster.name || '').trim() || '몬스터';
+        editingMonster.maxHp = Math.max(1, Number(editingMonster.maxHp) || 100);
+        const idx = monsterRepo.findIndex((m) => m.id === editingMonster.id);
+        if (idx === -1) monsterRepo.push(JSON.parse(JSON.stringify(editingMonster)));
+        else monsterRepo[idx] = JSON.parse(JSON.stringify(editingMonster));
+        saveMonsterRepo();
+        renderMonsterRepoList();
+        toast(`'${editingMonster.name}' 몬스터 저장 완료! (개인 보관)`, 'success');
+      };
+      $('summonMonsterToRoomBtn').onclick = () => {
+        if (mode !== 'gm') return toast('몬스터 소환은 GM 전용 기능입니다.', 'warn');
+        if (!editingMonster) return;
+        const maxHp = Math.max(1, Number(editingMonster.maxHp) || 100);
+        if (!Array.isArray(roomData.monsters)) roomData.monsters = [];
+        const cloned = {
+          id: 'mob_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          name: (editingMonster.name || '').trim() || '몬스터',
+          maxHp,
+          curHp: maxHp,
+          avatar: editingMonster.avatar || '',
+          memo: editingMonster.memo || '',
+          stats: JSON.parse(JSON.stringify(editingMonster.stats || []))
+        };
+        roomData.monsters.push(cloned);
+        saveRoomOnly();
+        if (mode) renderAll();
+        toast(`일반 몬스터 '${cloned.name}'(HP ${maxHp}) 소환 완료!`, 'success');
+      };
+      $('deleteMonsterRepoBtn').onclick = () => {
+        if (!editingMonster) return;
+        monsterRepo = monsterRepo.filter((m) => m.id !== editingMonster.id);
+        editingMonster = monsterRepo[0] ? JSON.parse(JSON.stringify(monsterRepo[0])) : createBlankMonster();
+        saveMonsterRepo();
+        renderMonsterRepoList();
+        renderMonsterRepoEditor();
+        toast('몬스터 삭제 완료', 'info');
       };
 
       // 초기 로드
