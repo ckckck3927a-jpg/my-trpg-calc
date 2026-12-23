@@ -307,6 +307,7 @@
         <span id="syncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-400">로컬</span>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
+        <button id="openBgmModalBtn" type="button" class="gm-only hidden px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-pink-500/40 text-xs font-bold text-pink-300">BGM (GM)</button>
         <button id="openBgModalBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-300">배경 사진</button>
         <button id="openRepoBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300">내 캐릭터 저장소</button>
         <button id="openBossRepoBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-purple-300">보스 저장소</button>
@@ -741,26 +742,92 @@
     </div>
   </div>
 
-  <!-- 내 캐릭터 저장소 모달 (본인 캐릭터 전용) -->
+  <!-- GM 전용 BGM(유튜브 링크 & 오디오 파일) 설정 모달 -->
+  <div id="bgmModal" class="fixed inset-0 z-[64] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg bg-slate-900 border border-pink-500/40 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-extrabold text-pink-300">GM 전용 BGM 플레이어</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">유튜브 링크 또는 음악 파일(mp3, wav, ogg 등)을 재생할 수 있습니다.</p>
+        </div>
+        <button id="closeBgmModalBtn" type="button" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1">닫기</button>
+      </div>
+      <div class="p-4 space-y-4">
+        <!-- 현재 재생 상태 -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold text-pink-300">현재 재생 상태</div>
+            <div id="bgmStatusText" class="text-xs font-bold text-white truncate">재생 중인 음악이 없습니다.</div>
+          </div>
+          <button id="bgmStopBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-bold text-rose-300 shrink-0">정지</button>
+        </div>
+
+        <!-- 유튜브 링크 입력 -->
+        <div class="space-y-1.5">
+          <label for="bgmYtUrlInput" class="block text-xs font-bold text-slate-300">유튜브 링크로 재생 (방 데이터에 저장됨)</label>
+          <div class="flex gap-2">
+            <input id="bgmYtUrlInput" type="text" placeholder="https://www.youtube.com/watch?v=... 또는 youtu.be/..."
+              class="flex-1 bg-slate-950 border border-slate-700 focus:border-pink-400 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+            <button id="bgmPlayYtBtn" type="button" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-extrabold whitespace-nowrap">재생</button>
+          </div>
+        </div>
+
+        <!-- 로컬 오디오 파일 선택 -->
+        <div class="space-y-1.5 pt-2 border-t border-slate-800">
+          <label class="block text-xs font-bold text-slate-300">내 컴퓨터/기기 음악 파일 재생 (mp3, wav, ogg, m4a)</label>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300 cursor-pointer">
+              음악 파일 선택
+              <input id="bgmFileInput" type="file" accept="audio/*" class="hidden" />
+            </label>
+            <span class="text-[11px] text-slate-400">선택 즉시 GM 화면에서 재생됩니다.</span>
+          </div>
+        </div>
+
+        <!-- 볼륨 & 반복 설정 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label for="bgmVolumeRange" class="text-xs font-bold text-slate-300">오디오 파일 볼륨</label>
+              <span id="bgmVolumeText" class="text-xs font-mono text-pink-300">50%</span>
+            </div>
+            <input id="bgmVolumeRange" type="range" min="0" max="100" step="5" value="50" class="w-full accent-pink-400" />
+          </div>
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-300 cursor-pointer sm:pt-5">
+            <input id="bgmLoopCheck" type="checkbox" checked class="w-4 h-4 accent-pink-500 rounded" />
+            <span>반복 재생 (Loop)</span>
+          </label>
+        </div>
+
+        <!-- 실제 오디오 / 유튜브 플레이어 영역 -->
+        <div id="bgmPlayerWrap" class="hidden space-y-2 pt-2 border-t border-slate-800">
+          <audio id="bgmAudioEl" controls loop class="hidden w-full h-10"></audio>
+          <div id="bgmYtWrap" class="hidden relative w-full aspect-video rounded-xl overflow-hidden border border-slate-800 bg-black">
+            <iframe id="bgmYtIframe" src="about:blank" class="w-full h-full" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 내 캐릭터 저장소 모달 -->
   <div id="repoModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3 sm:p-5">
     <div class="w-full max-w-3xl max-h-[92vh] flex flex-col bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
       <div class="p-4 border-b border-slate-800 flex items-center justify-between">
         <div>
-          <h2 class="text-base font-extrabold text-white">내 캐릭터 저장소</h2>
-          <p class="text-[11px] text-slate-400 mt-0.5">자신이 만든 캐릭터만 보이며 다른 플레이어가 사용하거나 수정할 수 없습니다.</p>
+          <h2 class="text-base font-extrabold text-cyan-300">내 캐릭터 저장소</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">본인이 만든 캐릭터만 보관·수정·사용할 수 있습니다.</p>
         </div>
         <button id="closeRepoBtn" type="button" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1">닫기</button>
       </div>
 
       <div class="flex-1 overflow-y-auto p-4 grid grid-cols-1 md:grid-cols-12 gap-4">
-        <!-- 좌측: 캐릭터 목록 -->
         <div class="md:col-span-4 space-y-2">
           <button id="newCharBtn" type="button" class="w-full py-2 rounded-xl bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/40 text-cyan-200 text-xs font-bold">+ 새 캐릭터</button>
           <div id="repoCharList" class="space-y-1.5 max-h-96 overflow-y-auto"></div>
         </div>
 
-        <!-- 우측: 캐릭터 편집기 -->
-        <div id="repoEditor" class="md:col-span-8 space-y-4">
+        <div class="md:col-span-8 space-y-4">
           <div class="flex flex-wrap items-center gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
             <img id="editCharAvatarPreview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="프로필" class="w-14 h-14 rounded-full object-cover border border-slate-700 shrink-0" />
             <div class="flex-1 min-w-[160px] space-y-1.5">
@@ -783,13 +850,9 @@
             </div>
           </div>
 
-          <!-- 스텟 목록 + d15 랜덤 -->
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <div>
-                <span class="text-xs font-bold text-cyan-300">보유 스텟</span>
-                <span class="text-[10px] text-slate-400 ml-1.5">('민첩' 또는 '속도' 스텟이 턴 순서에 반영됩니다)</span>
-              </div>
+              <span class="text-xs font-bold text-cyan-300">스텟 (d15: 1~15)</span>
               <div class="flex gap-1.5">
                 <button id="rollAllStatsBtn" type="button" class="px-2 py-1 rounded-lg bg-purple-600/25 border border-purple-500/40 text-[11px] font-bold text-purple-200">전체 d15</button>
                 <button id="addStatBtn" type="button" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-200">+ 스텟 추가</button>
@@ -798,15 +861,9 @@
             <div id="editStatsList" class="space-y-1.5"></div>
           </div>
 
-          <!-- 캐릭터 스킬 / 메모 -->
-          <div class="space-y-1.5 pt-2 border-t border-slate-800">
-            <div class="flex items-center justify-between">
-              <label for="editCharMemo" class="text-xs font-bold text-amber-300">스킬 & 캐릭터 메모</label>
-              <span class="text-[10px] text-slate-400">인게임 [스킬 & 전투 메모장]과 자동 연동됩니다</span>
-            </div>
-            <textarea id="editCharMemo" rows="4"
-              placeholder="예: [강타] 공격력 판정 / 데미지: 판정값 + 5&#10;[수호] 방어력 판정 / 아군 피해 절반 감소"
-              class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl p-2.5 text-xs leading-relaxed text-white outline-none resize-y"></textarea>
+          <div class="space-y-1.5">
+            <label for="editCharMemo" class="block text-xs font-bold text-amber-300">캐릭터 스킬 & 메모</label>
+            <textarea id="editCharMemo" rows="4" placeholder="스킬 이름, 판정 스텟, 데미지 공식 등을 적어두세요." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none resize-y"></textarea>
           </div>
         </div>
       </div>
@@ -819,33 +876,36 @@
   </div>
 
   <!-- 보스 저장소 모달 -->
-  <div id="bossRepoModal" class="fixed inset-0 z-[68] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3 sm:p-5">
-    <div class="w-full max-w-3xl max-h-[90vh] flex flex-col bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+  <div id="bossRepoModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3 sm:p-5">
+    <div class="w-full max-w-3xl max-h-[92vh] flex flex-col bg-slate-900 border border-purple-500/40 rounded-2xl shadow-2xl overflow-hidden">
       <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-        <h2 class="text-base font-extrabold text-purple-300">보스 저장소</h2>
+        <div>
+          <h2 class="text-base font-extrabold text-purple-300">보스 저장소</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">보스를 저장해 두고 현재 방에 바로 불러올 수 있습니다.</p>
+        </div>
         <button id="closeBossRepoBtn" type="button" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1">닫기</button>
       </div>
 
       <div class="flex-1 overflow-y-auto p-4 grid grid-cols-1 md:grid-cols-12 gap-4">
         <div class="md:col-span-4 space-y-2">
           <button id="newBossRepoBtn" type="button" class="w-full py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/40 text-purple-200 text-xs font-bold">+ 새 보스</button>
-          <div id="bossRepoList" class="space-y-1.5 max-h-80 overflow-y-auto"></div>
+          <div id="bossRepoList" class="space-y-1.5 max-h-96 overflow-y-auto"></div>
         </div>
 
-        <div id="bossRepoEditor" class="md:col-span-8 space-y-4">
+        <div class="md:col-span-8 space-y-4">
           <div class="flex flex-wrap items-center gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-            <img id="editBossAvatarPreview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="보스 이미지" class="w-14 h-14 rounded-xl object-cover border border-slate-700 shrink-0" />
+            <img id="editBossAvatarPreview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="보스 프로필" class="w-14 h-14 rounded-xl object-cover border border-purple-500/40 shrink-0" />
             <div class="flex-1 min-w-[160px] space-y-1.5">
               <div class="flex flex-wrap gap-1.5">
                 <input id="editBossRepoName" type="text" placeholder="보스 이름" class="flex-1 min-w-[120px] bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none" />
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1">
                   <label class="text-[11px] text-purple-300 font-bold">최대 HP</label>
-                  <input id="editBossRepoMaxHp" type="number" min="1" value="300" class="w-24 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-purple-200 outline-none" />
+                  <input id="editBossRepoMaxHp" type="number" min="1" value="300" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-purple-200 outline-none" />
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <input id="editBossAvatarUrl" type="text" placeholder="보스 이미지 URL (선택)" class="flex-1 min-w-[120px] bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white outline-none" />
-                <label class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-purple-300 cursor-pointer">
+                <input id="editBossAvatarUrl" type="text" placeholder="보스 이미지 URL" class="flex-1 min-w-[120px] bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white outline-none" />
+                <label class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-cyan-300 cursor-pointer">
                   업로드
                   <input id="editBossAvatarFile" type="file" accept="image/*" class="hidden" />
                 </label>
@@ -854,21 +914,17 @@
             </div>
           </div>
 
-          <div class="space-y-1">
-            <label for="editBossRepoMemo" class="text-xs font-bold text-slate-300">보스 메모 / 설명 (선택)</label>
-            <input id="editBossRepoMemo" type="text" placeholder="예: 화염 속성 저항, 광폭화 패턴 보유"
-              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none" />
-          </div>
-
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <div>
-                <span class="text-xs font-bold text-purple-300">보스 스텟</span>
-                <span class="text-[10px] text-slate-400 ml-1.5">(보스로 주사위 판정 시 및 '민첩' 턴 순서에 사용)</span>
-              </div>
+              <span class="text-xs font-bold text-purple-300">보스 스텟</span>
               <button id="addBossStatBtn" type="button" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-200">+ 스텟 추가</button>
             </div>
             <div id="editBossStatsList" class="space-y-1.5"></div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="editBossRepoMemo" class="block text-xs font-bold text-amber-300">보스 메모 / 패턴</label>
+            <textarea id="editBossRepoMemo" rows="4" placeholder="보스 특징, 패턴, 기믹 등을 적어두세요." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none resize-y"></textarea>
           </div>
         </div>
       </div>
@@ -876,8 +932,8 @@
       <div class="p-3.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
         <button id="deleteBossRepoBtn" type="button" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-bold">보스 삭제</button>
         <div class="flex items-center gap-2">
-          <button id="applyBossToRoomBtn" type="button" class="px-4 py-2 rounded-xl bg-purple-600/25 hover:bg-purple-600/40 border border-purple-400/50 text-purple-200 text-xs font-bold">현재 방 보스로 불러오기</button>
-          <button id="saveBossRepoBtn" type="button" class="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">저장하기</button>
+          <button id="applyBossToRoomBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 text-xs font-bold">현재 방 보스로 적용</button>
+          <button id="saveBossRepoBtn" type="button" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold">저장하기</button>
         </div>
       </div>
     </div>
@@ -1193,6 +1249,8 @@
           sceneBg: '',
           bgMode: 'fullscreen',
           bgDim: 55,
+          bgmYtId: '',
+          bgmYtTitle: '',
           sharedMemo: '',
           turnIndex: 0,
           lastBossHp: null,
@@ -1664,6 +1722,87 @@
         syncBgModalUI();
         $('bgModal').classList.remove('hidden');
         $('bgModal').classList.add('flex');
+      }
+
+      // ===== GM 전용 BGM 플레이어 로직 =====
+      let bgmLocalObjUrl = null;
+
+      function extractYoutubeId(url) {
+        const s = String(url || '').trim();
+        if (!s) return '';
+        const patterns = [
+          /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/,
+          /^([A-Za-z0-9_-]{11})$/
+        ];
+        for (const re of patterns) {
+          const m = s.match(re);
+          if (m && m[1]) return m[1];
+        }
+        return '';
+      }
+
+      function stopAllBgm(clearRoomYt = false) {
+        const audio = $('bgmAudioEl');
+        const iframe = $('bgmYtIframe');
+        const wrap = $('bgmPlayerWrap');
+        const ytWrap = $('bgmYtWrap');
+        if (audio) {
+          audio.pause();
+          audio.removeAttribute('src');
+          audio.classList.add('hidden');
+        }
+        if (bgmLocalObjUrl) {
+          URL.revokeObjectURL(bgmLocalObjUrl);
+          bgmLocalObjUrl = null;
+        }
+        if (iframe) iframe.src = 'about:blank';
+        if (ytWrap) ytWrap.classList.add('hidden');
+        if (wrap) wrap.classList.add('hidden');
+        if (clearRoomYt) {
+          roomData.bgmYtId = '';
+          roomData.bgmYtTitle = '';
+          saveRoomOnly();
+        }
+        if ($('bgmStatusText')) $('bgmStatusText').textContent = '재생 중인 음악이 없습니다.';
+      }
+
+      function playYoutubeBgm(videoId, labelText = '') {
+        if (mode !== 'gm') return toast('BGM 기능은 GM 전용입니다.', 'warn');
+        stopAllBgm(false);
+        const loopOn = $('bgmLoopCheck').checked;
+        const loopParams = loopOn ? `&loop=1&playlist=${videoId}` : '';
+        $('bgmYtIframe').src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0${loopParams}`;
+        $('bgmYtWrap').classList.remove('hidden');
+        $('bgmPlayerWrap').classList.remove('hidden');
+        $('bgmStatusText').textContent = labelText || `유튜브 재생 중 (${videoId})`;
+        roomData.bgmYtId = videoId;
+        roomData.bgmYtTitle = $('bgmStatusText').textContent;
+        saveRoomOnly();
+      }
+
+      function playAudioFileBgm(file) {
+        if (mode !== 'gm') return toast('BGM 기능은 GM 전용입니다.', 'warn');
+        stopAllBgm(false);
+        bgmLocalObjUrl = URL.createObjectURL(file);
+        const audio = $('bgmAudioEl');
+        audio.src = bgmLocalObjUrl;
+        audio.loop = $('bgmLoopCheck').checked;
+        audio.volume = (Number($('bgmVolumeRange').value) || 50) / 100;
+        audio.classList.remove('hidden');
+        $('bgmPlayerWrap').classList.remove('hidden');
+        $('bgmStatusText').textContent = `파일 재생: ${file.name}`;
+        audio.play().catch(() => {
+          toast('브라우저 정책으로 자동 재생이 제한되었습니다. 재생 버튼을 눌러주세요.', 'warn');
+        });
+      }
+
+      function openBgmModal() {
+        if (mode !== 'gm') return toast('BGM 기능은 GM 전용입니다.', 'warn');
+        if (roomData.bgmYtId && !$('bgmYtWrap').classList.contains('hidden') === false && !bgmLocalObjUrl) {
+          $('bgmYtUrlInput').value = `https://www.youtube.com/watch?v=${roomData.bgmYtId}`;
+        }
+        $('bgmModal').classList.remove('hidden');
+        $('bgmModal').classList.add('flex');
       }
 
       function syncBgModalUI() {
@@ -3283,19 +3422,34 @@
       // 배경 사진 설정 모달 이벤트
       $('openBgModalBtn').onclick = openBgModal;
       $('closeBgModalBtn').onclick = () => { $('bgModal').classList.add('hidden'); $('bgModal').classList.remove('flex'); };
-      $('bgUrlInput').oninput = (e) => {
-        tempBgState.url = e.target.value.trim();
-        const prevImg = $('bgPreviewImg');
-        const prevEmpty = $('bgPreviewEmpty');
-        if (tempBgState.url) {
-          setSafeImgSrc(prevImg, tempBgState.url, EMPTY_IMG);
-          prevImg.classList.remove('hidden');
-          prevEmpty.classList.add('hidden');
-        } else {
-          setSafeImgSrc(prevImg, EMPTY_IMG, EMPTY_IMG);
-          prevImg.classList.add('hidden');
-          prevEmpty.classList.remove('hidden');
-        }
+
+      // GM 전용 BGM 모달 이벤트
+      $('openBgmModalBtn').onclick = openBgmModal;
+      $('closeBgmModalBtn').onclick = () => { $('bgmModal').classList.add('hidden'); $('bgmModal').classList.remove('flex'); };
+      $('bgmPlayYtBtn').onclick = () => {
+        const raw = $('bgmYtUrlInput').value.trim();
+        const vid = extractYoutubeId(raw);
+        if (!vid) return toast('올바른 유튜브 링크를 입력하세요.', 'warn');
+        playYoutubeBgm(vid, `유튜브 재생 중 (${vid})`);
+        toast('유튜브 BGM을 재생합니다.', 'success');
+      };
+      $('bgmFileInput').onchange = (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        playAudioFileBgm(f);
+        e.target.value = '';
+      };
+      $('bgmStopBtn').onclick = () => {
+        stopAllBgm(true);
+        toast('BGM 재생을 정지했습니다.', 'info');
+      };
+      $('bgmVolumeRange').oninput = (e) => {
+        const v = Number(e.target.value) || 0;
+        $('bgmVolumeText').textContent = `${v}%`;
+        $('bgmAudioEl').volume = v / 100;
+      };
+      $('bgmLoopCheck').onchange = (e) => {
+        $('bgmAudioEl').loop = e.target.checked;
       };
       $('bgFileInput').onchange = (e) => {
         const f = e.target.files[0];
