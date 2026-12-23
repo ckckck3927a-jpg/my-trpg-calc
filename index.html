@@ -816,6 +816,23 @@
     </div>
   </div>
 
+  <!-- 플레이어용 방 BGM 공유 미니 바 (GM이 유튜브 BGM을 틀었을 때 표시) -->
+  <div id="playerBgmBar" class="fixed bottom-4 right-4 z-[85] hidden w-72 max-w-[calc(100vw-2rem)] bg-slate-900/95 border border-pink-500/40 rounded-2xl p-3 shadow-2xl backdrop-blur-md space-y-2">
+    <div class="flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="text-[10px] font-bold text-pink-300">GM 공유 BGM</div>
+        <div id="playerBgmTitle" class="text-xs font-bold text-white truncate">유튜브 BGM 대기 중</div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="playerBgmToggleBtn" type="button" class="px-2.5 py-1 rounded-lg bg-pink-600 hover:bg-pink-500 text-white text-[11px] font-extrabold">듣기</button>
+        <a id="playerBgmDirectLink" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-300">↗</a>
+      </div>
+    </div>
+    <div id="playerBgmIframeWrap" class="hidden relative w-full aspect-video rounded-xl overflow-hidden border border-slate-800 bg-black">
+      <iframe id="playerBgmIframe" src="about:blank" class="w-full h-full" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    </div>
+  </div>
+
   <!-- 내 캐릭터 저장소 모달 -->
   <div id="repoModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3 sm:p-5">
     <div class="w-full max-w-3xl max-h-[92vh] flex flex-col bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
@@ -1814,22 +1831,50 @@
         $('bgmModal').classList.add('flex');
       }
 
-      function syncBgModalUI() {
-        $('bgUrlInput').value = tempBgState.url.startsWith('data:') ? '' : tempBgState.url;
-        $('bgModeSelect').value = tempBgState.mode;
-        $('bgDimRange').value = tempBgState.dim;
-        $('bgDimValueText').textContent = `${tempBgState.dim}%`;
+      // ===== 플레이어용 실시간 BGM 공유 바 =====
+      let playerBgmActive = false;
+      let playerBgmLoadedId = '';
 
-        const prevImg = $('bgPreviewImg');
-        const prevEmpty = $('bgPreviewEmpty');
-        if (tempBgState.url) {
-          setSafeImgSrc(prevImg, tempBgState.url, EMPTY_IMG);
-          prevImg.classList.remove('hidden');
-          prevEmpty.classList.add('hidden');
+      function renderPlayerBgmBar() {
+        const bar = $('playerBgmBar');
+        const iframeWrap = $('playerBgmIframeWrap');
+        const iframe = $('playerBgmIframe');
+        const toggleBtn = $('playerBgmToggleBtn');
+        const titleEl = $('playerBgmTitle');
+        const linkEl = $('playerBgmDirectLink');
+        if (!bar) return;
+
+        const ytId = (roomData.bgmYtId || '').trim();
+        const showForPlayer = mode === 'player' && Boolean(ytId) && !$('appShell').classList.contains('hidden');
+
+        if (!showForPlayer) {
+          bar.classList.add('hidden');
+          if (playerBgmActive) {
+            playerBgmActive = false;
+            playerBgmLoadedId = '';
+            if (iframe) iframe.src = 'about:blank';
+            if (iframeWrap) iframeWrap.classList.add('hidden');
+          }
+          return;
+        }
+
+        bar.classList.remove('hidden');
+        titleEl.textContent = roomData.bgmYtTitle || `유튜브 BGM (${ytId})`;
+        linkEl.href = `https://www.youtube.com/watch?v=${ytId}`;
+
+        // GM이 다른 곡으로 바꿨고 플레이어가 듣기 중이면 즉시 새 곡으로 전환
+        if (playerBgmActive && playerBgmLoadedId !== ytId) {
+          playerBgmLoadedId = ytId;
+          iframe.src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&playsinline=1&rel=0&loop=1&playlist=${ytId}`;
+          iframeWrap.classList.remove('hidden');
+        }
+
+        if (playerBgmActive) {
+          toggleBtn.textContent = '정지';
+          toggleBtn.className = 'px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-[11px] font-extrabold';
         } else {
-          setSafeImgSrc(prevImg, EMPTY_IMG, EMPTY_IMG);
-          prevImg.classList.add('hidden');
-          prevEmpty.classList.remove('hidden');
+          toggleBtn.textContent = '듣기';
+          toggleBtn.className = 'px-2.5 py-1 rounded-lg bg-pink-600 hover:bg-pink-500 text-white text-[11px] font-extrabold';
         }
       }
 
@@ -3336,6 +3381,7 @@
       function renderAll() {
         renderBoss();
         renderBackground();
+        renderPlayerBgmBar();
         renderTurnOrder();
         renderPartyHp();
         renderCombatSelectors();
@@ -3459,6 +3505,24 @@
       };
       $('bgmLoopCheck').onchange = (e) => {
         $('bgmAudioEl').loop = e.target.checked;
+      };
+      $('playerBgmToggleBtn').onclick = () => {
+        const ytId = (roomData.bgmYtId || '').trim();
+        if (!ytId) return;
+        const iframeWrap = $('playerBgmIframeWrap');
+        const iframe = $('playerBgmIframe');
+        if (playerBgmActive) {
+          playerBgmActive = false;
+          playerBgmLoadedId = '';
+          iframe.src = 'about:blank';
+          iframeWrap.classList.add('hidden');
+        } else {
+          playerBgmActive = true;
+          playerBgmLoadedId = ytId;
+          iframe.src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&playsinline=1&rel=0&loop=1&playlist=${ytId}`;
+          iframeWrap.classList.remove('hidden');
+        }
+        renderPlayerBgmBar();
       };
       $('bgFileInput').onchange = (e) => {
         const f = e.target.files[0];
