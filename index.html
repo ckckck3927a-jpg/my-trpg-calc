@@ -1422,15 +1422,6 @@
         }
       }
 
-      async function pushBossRepoToCloud() {
-        const c = window.__TRPG_CLOUD__;
-        if (!c || !c.ready || !c.db || isRemoteUpdate) return;
-        try {
-          const ref = c.doc(c.db, 'artifacts', c.appId, 'public', 'data', 'trpg_meta', 'boss_repo');
-          await c.setDoc(ref, { payload: JSON.stringify(bossRepo), updatedAt: Date.now() });
-        } catch (err) {}
-      }
-
       async function registerRoomInCloud(roomObj) {
         const c = window.__TRPG_CLOUD__;
         if (!c || !c.ready || !c.db) return;
@@ -1480,27 +1471,6 @@
             () => {
               updateSyncBadge('local');
             }
-          );
-        }
-
-        if (!unsubBossRepo) {
-          const bRef = c.doc(c.db, 'artifacts', c.appId, 'public', 'data', 'trpg_meta', 'boss_repo');
-          unsubBossRepo = c.onSnapshot(
-            bRef,
-            (snap) => {
-              if (!snap.exists()) return;
-              try {
-                const raw = snap.data().payload;
-                if (!raw) return;
-                const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) {
-                  bossRepo = parsed;
-                  safeSetItem(BOSS_REPO_KEY, JSON.stringify(bossRepo));
-                  if (!$('bossRepoModal').classList.contains('hidden')) renderBossRepoList();
-                }
-              } catch (e) {}
-            },
-            () => {}
           );
         }
       }
@@ -1624,7 +1594,6 @@
 
       function saveBossRepo() {
         safeSetItem(BOSS_REPO_KEY, JSON.stringify(bossRepo));
-        pushBossRepoToCloud();
       }
 
       function loadLocal() {
