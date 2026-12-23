@@ -156,6 +156,32 @@
       border-color: var(--t-accent) !important;
       box-shadow: 0 0 0 2px var(--t-accent);
     }
+
+    /* ===== 개인 나만의 테마: 메인 카드 안쪽 사진 적용 (시작 화면 + 인게임 공통) ===== */
+    body.has-personal-card-bg #startupCard,
+    body.has-personal-card-bg #appShell section.bg-slate-900,
+    body.has-personal-card-bg #appShell div.bg-slate-900 {
+      background-image: linear-gradient(
+        rgba(0, 0, 0, var(--p-card-dim, 0.55)),
+        rgba(0, 0, 0, var(--p-card-dim, 0.55))
+      ), var(--p-card-bg) !important;
+      background-size: cover !important;
+      background-position: center center !important;
+      background-repeat: no-repeat !important;
+      background-attachment: fixed !important;
+    }
+    body.has-personal-card-bg[data-theme^="white-"] #startupCard,
+    body.has-personal-card-bg[data-theme^="white-"] #appShell section.bg-slate-900,
+    body.has-personal-card-bg[data-theme^="white-"] #appShell div.bg-slate-900 {
+      background-image: linear-gradient(
+        rgba(255, 255, 255, var(--p-card-dim, 0.65)),
+        rgba(255, 255, 255, var(--p-card-dim, 0.65))
+      ), var(--p-card-bg) !important;
+      background-size: cover !important;
+      background-position: center center !important;
+      background-repeat: no-repeat !important;
+      background-attachment: fixed !important;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-200 pb-10">
@@ -181,7 +207,7 @@
 
   <!-- 1. 시작(홈) 화면 -->
   <div id="startupScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-black p-4 overflow-y-auto">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 my-auto">
+    <div id="startupCard" class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 my-auto">
       <div class="text-center space-y-2">
         <div id="startLogoBox" class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-sm font-extrabold text-cyan-300 overflow-hidden">TRPG</div>
         <h1 class="text-2xl font-extrabold text-white tracking-tight">TRPG 온라인 전투 계산기</h1>
@@ -253,6 +279,27 @@
           <button type="button" data-theme-pick="black-red" class="theme-btn px-2 py-1.5 rounded-lg border border-red-500 bg-black text-red-400">블랙-레드</button>
           <button type="button" data-theme-pick="black-green" class="theme-btn px-2 py-1.5 rounded-lg border border-green-500 bg-black text-green-400">블랙-그린</button>
           <button type="button" data-theme-pick="black-white" class="theme-btn px-2 py-1.5 rounded-lg border border-zinc-400 bg-black text-white">블랙-화이트</button>
+        </div>
+
+        <!-- 개인 전용: 메인 카드 안쪽 사진 적용 (시작 화면 & 인게임 공통) -->
+        <div class="pt-2 border-t border-slate-800/80 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span class="font-bold text-slate-300">메인 카드 안쪽 사진 (개인 적용 · 인게임 공통)</span>
+            <div class="flex items-center gap-1.5">
+              <label class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 cursor-pointer font-bold">
+                사진 업로드
+                <input id="personalCardBgFileInput" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button id="personalCardBgClearBtn" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 border border-slate-700 text-rose-300 font-bold">
+                제거
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 text-[11px]">
+            <span class="text-slate-400 shrink-0">사진 가리기(어둡기/밝기)</span>
+            <input id="personalCardBgDimRange" type="range" min="15" max="85" step="5" value="55" class="flex-1 accent-cyan-400" />
+            <span id="personalCardBgDimText" class="font-mono text-cyan-300 w-9 text-right">55%</span>
+          </div>
         </div>
       </div>
 
@@ -1103,6 +1150,24 @@
       const USER_ID_KEY = 'trpg_online_uid_v2';
       const UI_ICONS_KEY = 'trpg_online_ui_icons_v1';
       const THEME_KEY = 'trpg_online_theme_v1';
+      const PERSONAL_CARD_BG_KEY = 'trpg_personal_card_bg_v1';
+      const PERSONAL_CARD_DIM_KEY = 'trpg_personal_card_dim_v1';
+
+      function applyPersonalCardBg() {
+        const bgUrl = (safeGetItem(PERSONAL_CARD_BG_KEY) || '').trim();
+        const dimPct = Math.max(15, Math.min(85, Number(safeGetItem(PERSONAL_CARD_DIM_KEY)) || 55));
+        document.documentElement.style.setProperty('--p-card-dim', String(dimPct / 100));
+        if ($('personalCardBgDimRange')) $('personalCardBgDimRange').value = dimPct;
+        if ($('personalCardBgDimText')) $('personalCardBgDimText').textContent = `${dimPct}%`;
+
+        if (bgUrl) {
+          document.documentElement.style.setProperty('--p-card-bg', `url("${bgUrl}")`);
+          document.body.classList.add('has-personal-card-bg');
+        } else {
+          document.documentElement.style.removeProperty('--p-card-bg');
+          document.body.classList.remove('has-personal-card-bg');
+        }
+      }
 
       function applyTheme(themeId) {
         const valid = ['white-blue', 'white-red', 'white-green', 'white-black', 'black-blue', 'black-red', 'black-green', 'black-white'];
@@ -3528,6 +3593,34 @@
       document.querySelectorAll('[data-theme-pick]').forEach((btn) => {
         btn.onclick = () => applyTheme(btn.dataset.themePick);
       });
+
+      if ($('personalCardBgFileInput')) {
+        $('personalCardBgFileInput').onchange = (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          compressImage(f, 1280, (url) => {
+            safeSetItem(PERSONAL_CARD_BG_KEY, url);
+            applyPersonalCardBg();
+            toast('메인 카드 안쪽 사진이 시작 화면과 인게임에 개인 적용되었습니다!', 'success');
+          });
+          e.target.value = '';
+        };
+      }
+      if ($('personalCardBgClearBtn')) {
+        $('personalCardBgClearBtn').onclick = () => {
+          safeSetItem(PERSONAL_CARD_BG_KEY, '');
+          applyPersonalCardBg();
+          toast('메인 카드 안쪽 사진을 제거했습니다.', 'info');
+        };
+      }
+      if ($('personalCardBgDimRange')) {
+        $('personalCardBgDimRange').oninput = (e) => {
+          const val = Math.max(15, Math.min(85, Number(e.target.value) || 55));
+          safeSetItem(PERSONAL_CARD_DIM_KEY, String(val));
+          applyPersonalCardBg();
+        };
+      }
+
       $('toggleStartIconCfgBtn').onclick = () => $('startIconCfgPanel').classList.toggle('hidden');
       const bindIconUpload = (inputId, key) => {
         $(inputId).onchange = (e) => {
@@ -4171,6 +4264,7 @@
       renderOpenRoomList();
       renderTurnSoundBtn();
       applyTheme(safeGetItem(THEME_KEY) || 'black-blue');
+      applyPersonalCardBg();
     })();
   </script>
 </body>
