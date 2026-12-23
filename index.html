@@ -200,6 +200,8 @@
               + 방 만들기
             </button>
           </div>
+          <input id="newRoomGmPwInput" type="password" placeholder="GM 비밀번호 설정 (설정 시 GM 입장·전환에 필요)"
+            class="w-full bg-slate-950 border border-slate-700 focus:border-purple-400 rounded-xl px-3 py-1.5 text-xs text-white outline-none" />
         </div>
 
         <div class="space-y-1.5 pt-2 border-t border-slate-800">
@@ -687,6 +689,24 @@
         <button id="modalCreateCharBtn" type="button" class="flex-1 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">+ 새 캐릭터 만들기</button>
         <button id="modalSpectateBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold">관전 (선택 안 함)</button>
       </div>
+    </div>
+  </div>
+
+  <!-- GM 비밀번호 확인 모달 -->
+  <div id="gmPwModal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-purple-500/40 rounded-2xl p-5 space-y-4 shadow-2xl">
+      <div>
+        <h3 class="text-base font-extrabold text-purple-300">GM 비밀번호 입력</h3>
+        <p id="gmPwModalDesc" class="text-xs text-slate-400 mt-0.5">이 방은 GM 모드가 비밀번호로 보호되어 있습니다.</p>
+      </div>
+      <form id="gmPwForm" class="space-y-3">
+        <input id="gmPwInput" type="password" placeholder="GM 비밀번호를 입력하세요"
+          class="w-full bg-slate-950 border border-slate-700 focus:border-purple-400 rounded-xl px-3 py-2.5 text-sm font-bold text-white outline-none" />
+        <div class="flex gap-2">
+          <button id="gmPwCancelBtn" type="button" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold">취소</button>
+          <button type="submit" class="flex-1 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold">확인 후 입장</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1258,6 +1278,7 @@
       function defaultRoomData() {
         return {
           roomName: '기본 방',
+          gmPassword: '',
           boss: {
             name: '',
             maxHp: 0,
@@ -1622,6 +1643,7 @@
         }
         wrap.innerHTML = roomList.map((r) => {
           const active = r.id === roomCode;
+          const lockTag = r.hasGmPw ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-purple-500/20 border border-purple-500/40 text-purple-300 shrink-0 ml-1">GM 잠금</span>` : '';
           return `
             <div class="flex items-center gap-1.5">
               <button type="button" data-pick-room="${r.id}" class="flex-1 flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-bold transition ${
@@ -1629,8 +1651,8 @@
                   ? 'bg-cyan-500/20 border-cyan-400 text-white'
                   : 'bg-slate-900 border-slate-800 hover:border-slate-600 text-slate-300'
               }">
-                <span class="truncate">${r.name}</span>
-                <span class="text-[10px] font-mono ${active ? 'text-cyan-300' : 'text-slate-500'}">${active ? '선택됨' : '입장 선택'}</span>
+                <span class="truncate flex items-center">${r.name}${lockTag}</span>
+                <span class="text-[10px] font-mono ${active ? 'text-cyan-300' : 'text-slate-500'} shrink-0 ml-1">${active ? '선택됨' : '입장 선택'}</span>
               </button>
               ${r.id !== 'ROOM-01' ? `<button type="button" data-del-room="${r.id}" class="px-2 py-2 rounded-xl bg-slate-900 hover:bg-rose-500/20 border border-slate-800 text-xs font-bold text-slate-500 hover:text-rose-300">×</button>` : ''}
             </div>
@@ -1699,26 +1721,50 @@
         if (mode === 'player') openCharSelectModal();
       }
 
-      // ===== 배경 사진 렌더링 & 설정 =====
+      // ===== GM 비밀번호 확인 모달 제어 =====
+      let gmPwCallback = null;
+
+      function requireGmPassword(onSuccess) {
+        loadLocal();
+        const requiredPw = String(roomData.gmPassword || '').trim();
+        if (!requiredPw) {
+          onSuccess();
+          return;
+        }
+        gmPwCallback = onSuccess;
+        $('gmPwInput').value = '';
+        $('gmPwModalDesc').textContent = `[${getCurrentRoomName()}] 방의 GM 비밀번호를 입력하세요.`;
+        $('gmPwModal').classList.remove('hidden');
+        $('gmPwModal').classList.add('flex');
+        setTimeout(() => $('gmPwInput').focus(), 50);
+      }
+
+      function closeGmPwModal() {
+        gmPwCallback = null;
+        $('gmPwModal').classList.add('hidden');
+        $('gmPwModal').classList.remove('flex');
+      }
+
+      // ===== 배경 사진 렌더링 & 모달 =====
       function renderBackground() {
         const bgUrl = (roomData.sceneBg || '').trim();
         const bgMode = roomData.bgMode || 'fullscreen';
         const bgDim = Math.max(10, Math.min(90, Number(roomData.bgDim) || 55));
-        const inRoom = Boolean(mode) && !$('appShell').classList.contains('hidden');
+        const inRoom = !$('appShell').classList.contains('hidden');
 
-        const wallLayer = $('customBgLayer');
-        const wallImg = $('customBgImg');
-        const wallDim = $('customBgDim');
-        const showWall = inRoom && Boolean(bgUrl) && (bgMode === 'fullscreen' || bgMode === 'both');
+        const fullLayer = $('customBgLayer');
+        const fullImg = $('customBgImg');
+        const fullDim = $('customBgDim');
+        const showFull = inRoom && Boolean(bgUrl) && (bgMode === 'fullscreen' || bgMode === 'both');
 
-        if (showWall) {
-          setSafeImgSrc(wallImg, bgUrl, EMPTY_IMG);
-          wallDim.style.backgroundColor = `rgba(0, 0, 0, ${bgDim / 100})`;
-          wallLayer.classList.remove('hidden');
+        if (showFull) {
+          setSafeImgSrc(fullImg, bgUrl, EMPTY_IMG);
+          fullDim.style.opacity = String(bgDim / 100);
+          fullLayer.classList.remove('hidden');
           document.body.classList.add('has-wall-bg');
         } else {
-          setSafeImgSrc(wallImg, EMPTY_IMG, EMPTY_IMG);
-          wallLayer.classList.add('hidden');
+          setSafeImgSrc(fullImg, EMPTY_IMG, EMPTY_IMG);
+          fullLayer.classList.add('hidden');
           document.body.classList.remove('has-wall-bg');
         }
 
@@ -1735,6 +1781,24 @@
       }
 
       let tempBgState = { url: '', mode: 'fullscreen', dim: 55 };
+
+      function syncBgModalUI() {
+        const prevImg = $('bgPreviewImg');
+        const prevEmpty = $('bgPreviewEmpty');
+        if (tempBgState.url) {
+          setSafeImgSrc(prevImg, tempBgState.url, EMPTY_IMG);
+          prevImg.classList.remove('hidden');
+          prevEmpty.classList.add('hidden');
+        } else {
+          setSafeImgSrc(prevImg, EMPTY_IMG, EMPTY_IMG);
+          prevImg.classList.add('hidden');
+          prevEmpty.classList.remove('hidden');
+        }
+        $('bgUrlInput').value = (tempBgState.url && !tempBgState.url.startsWith('data:')) ? tempBgState.url : '';
+        $('bgModeSelect').value = tempBgState.mode || 'fullscreen';
+        $('bgDimRange').value = tempBgState.dim;
+        $('bgDimValueText').textContent = `${tempBgState.dim}%`;
+      }
 
       function openBgModal() {
         tempBgState = {
@@ -3394,8 +3458,9 @@
       $('createRoomBtn').onclick = () => {
         const name = ($('newRoomNameInput').value || '').trim();
         if (!name) return toast('만들 방 이름을 입력하세요.', 'warn');
+        const gmPw = ($('newRoomGmPwInput').value || '').trim();
         const newId = 'RM-' + Date.now().toString(36).toUpperCase();
-        const newRoomObj = { id: newId, name, createdAt: Date.now() };
+        const newRoomObj = { id: newId, name, hasGmPw: Boolean(gmPw), createdAt: Date.now() };
         roomList.push(newRoomObj);
         safeSetItem(ROOM_LIST_KEY, JSON.stringify(roomList));
         registerRoomInCloud(newRoomObj);
@@ -3405,27 +3470,52 @@
         activeCharId = null;
         roomData = defaultRoomData();
         roomData.roomName = name;
+        roomData.gmPassword = gmPw;
         characters = [];
         saveBoth();
         subscribeRoomCloud();
         $('newRoomNameInput').value = '';
+        $('newRoomGmPwInput').value = '';
         renderOpenRoomList();
-        toast(`'${name}' 방이 생성되었습니다!`, 'success');
+        toast(gmPw ? `'${name}' 방 생성 완료! (GM 비밀번호 설정됨)` : `'${name}' 방이 생성되었습니다!`, 'success');
       };
 
       $('joinPlayerBtn').onclick = () => joinRoom('player');
-      $('joinGmBtn').onclick = () => joinRoom('gm');
+      $('joinGmBtn').onclick = () => requireGmPassword(() => joinRoom('gm'));
       $('switchModeBtn').onclick = () => {
-        mode = mode === 'gm' ? 'player' : 'gm';
         if (mode === 'player') {
-          if (activeCharId === 'BOSS') activeCharId = null;
-          if (activeCharId) {
-            const cur = characters.find((c) => c.id === activeCharId);
-            if (!cur || !isMyChar(cur)) activeCharId = null;
-          }
+          requireGmPassword(() => {
+            mode = 'gm';
+            lastNotifiedTurnSig = '';
+            applyModeUI();
+            toast('GM 모드로 전환되었습니다.', 'success');
+          });
+          return;
+        }
+        mode = 'player';
+        if (activeCharId === 'BOSS') activeCharId = null;
+        if (activeCharId) {
+          const cur = characters.find((c) => c.id === activeCharId);
+          if (!cur || !isMyChar(cur)) activeCharId = null;
         }
         lastNotifiedTurnSig = '';
         applyModeUI();
+      };
+
+      $('gmPwCancelBtn').onclick = closeGmPwModal;
+      $('gmPwForm').onsubmit = (e) => {
+        e.preventDefault();
+        const entered = ($('gmPwInput').value || '').trim();
+        const requiredPw = String(roomData.gmPassword || '').trim();
+        if (entered === requiredPw) {
+          const cb = gmPwCallback;
+          closeGmPwModal();
+          if (cb) cb();
+        } else {
+          toast('GM 비밀번호가 일치하지 않습니다.', 'danger');
+          $('gmPwInput').value = '';
+          $('gmPwInput').focus();
+        }
       };
       $('goHomeBtn').onclick = () => {
         mode = null;
