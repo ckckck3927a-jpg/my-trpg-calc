@@ -1232,12 +1232,20 @@
       const ROOM_PREFIX = 'trpg_clean_room_v1_';
       const CHARS_PREFIX = 'trpg_clean_chars_v1_';
       const ROOM_LIST_KEY = 'trpg_clean_room_list_v1';
-      const BOSS_REPO_KEY = 'trpg_clean_boss_repo_v1';
-      const MONSTER_REPO_KEY = 'trpg_clean_monster_repo_v1';
+      const USER_ID_KEY = 'trpg_online_uid_v2';
+      let userId = safeGetItem(USER_ID_KEY);
+      if (!userId) {
+        userId = 'u_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+        safeSetItem(USER_ID_KEY, userId);
+      }
+      const localUserId = userId;
+      let cloudUserId = '';
+
+      const BOSS_REPO_KEY = 'trpg_clean_boss_repo_v2_' + localUserId;
+      const MONSTER_REPO_KEY = 'trpg_clean_monster_repo_v2_' + localUserId;
       const MY_CHARS_REPO_KEY = 'trpg_clean_my_chars_v1';
       const TURN_SOUND_KEY = 'trpg_clean_turn_sound_v1';
       const PERSONAL_MEMO_KEY = 'trpg_clean_personal_memo_v1';
-      const USER_ID_KEY = 'trpg_online_uid_v2';
       const UI_ICONS_KEY = 'trpg_online_ui_icons_v1';
       const THEME_KEY = 'trpg_online_theme_v1';
       const PERSONAL_CARD_BG_KEY = 'trpg_personal_card_bg_v1';
@@ -1269,21 +1277,17 @@
         });
       }
 
-      // 기기/브라우저별 고정 소유자 식별자
-      let userId = safeGetItem(USER_ID_KEY);
-      if (!userId) {
-        userId = 'u_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
-        safeSetItem(USER_ID_KEY, userId);
-      }
-      const localUserId = userId;
-      let cloudUserId = '';
-
       function isMyChar(ch) {
         if (!ch || !ch.ownerId) return false;
         const cUid = cloudUserId || (window.__TRPG_CLOUD__ && window.__TRPG_CLOUD__.user && window.__TRPG_CLOUD__.user.uid) || '';
         if (ch.ownerId === localUserId || ch.ownerLocalId === localUserId) return true;
         if (cUid && (ch.ownerId === cUid || ch.ownerCloudId === cUid)) return true;
         return false;
+      }
+
+      function isMyRepoItem(item) {
+        if (!item) return false;
+        return !item.ownerId || item.ownerId === localUserId;
       }
 
       let myPersonalRepo = [];
@@ -1429,7 +1433,11 @@
 
       try {
         const savedBosses = JSON.parse(safeGetItem(BOSS_REPO_KEY) || '[]');
-        if (Array.isArray(savedBosses)) bossRepo = savedBosses;
+        if (Array.isArray(savedBosses)) bossRepo = savedBosses.filter(isMyRepoItem);
+      } catch (e) {}
+      try {
+        const savedMonsters = JSON.parse(safeGetItem(MONSTER_REPO_KEY) || '[]');
+        if (Array.isArray(savedMonsters)) monsterRepo = savedMonsters.filter(isMyRepoItem);
       } catch (e) {}
       try {
         const savedMonsters = JSON.parse(safeGetItem(MONSTER_REPO_KEY) || '[]');
@@ -3581,6 +3589,7 @@
       function createBlankBoss() {
         return {
           id: 'boss_' + Date.now(),
+          ownerId: localUserId,
           name: '새 보스',
           maxHp: 300,
           avatar: '',
@@ -3593,8 +3602,9 @@
       }
 
       function openBossRepoModal() {
-        if (!editingBoss) {
-          editingBoss = bossRepo[0] ? JSON.parse(JSON.stringify(bossRepo[0])) : createBlankBoss();
+        const myBosses = bossRepo.filter(isMyRepoItem);
+        if (!editingBoss || !isMyRepoItem(editingBoss)) {
+          editingBoss = myBosses[0] ? JSON.parse(JSON.stringify(myBosses[0])) : createBlankBoss();
         }
         renderBossRepoList();
         renderBossRepoEditor();
@@ -3604,11 +3614,12 @@
 
       function renderBossRepoList() {
         const wrap = $('bossRepoList');
-        if (!bossRepo.length) {
+        const myBosses = bossRepo.filter(isMyRepoItem);
+        if (!myBosses.length) {
           wrap.innerHTML = `<div class="text-[11px] text-slate-500 py-3 text-center">저장된 보스가 없습니다.<br/>우측에서 작성 후 [저장하기]를 누르세요.</div>`;
           return;
         }
-        wrap.innerHTML = bossRepo.map((b) => `
+        wrap.innerHTML = myBosses.map((b) => `
           <button type="button" data-eb="${b.id}" class="w-full flex items-center justify-between gap-2 text-left px-3 py-2 rounded-xl border text-xs font-bold transition ${
             editingBoss && editingBoss.id === b.id ? 'bg-purple-500/20 border-purple-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-300'
           }">
@@ -3618,7 +3629,7 @@
         `).join('');
         wrap.querySelectorAll('[data-eb]').forEach((btn) => {
           btn.onclick = () => {
-            const found = bossRepo.find((x) => x.id === btn.dataset.eb);
+            const found = myBosses.find((x) => x.id === btn.dataset.eb);
             if (found) {
               editingBoss = JSON.parse(JSON.stringify(found));
               renderBossRepoList();
@@ -3671,6 +3682,7 @@
       function createBlankMonster() {
         return {
           id: 'mob_' + Date.now(),
+          ownerId: localUserId,
           name: '새 몬스터',
           maxHp: 100,
           avatar: '',
@@ -3683,8 +3695,9 @@
       }
 
       function openMonsterRepoModal() {
-        if (!editingMonster) {
-          editingMonster = monsterRepo[0] ? JSON.parse(JSON.stringify(monsterRepo[0])) : createBlankMonster();
+        const myMonsters = monsterRepo.filter(isMyRepoItem);
+        if (!editingMonster || !isMyRepoItem(editingMonster)) {
+          editingMonster = myMonsters[0] ? JSON.parse(JSON.stringify(myMonsters[0])) : createBlankMonster();
         }
         renderMonsterRepoList();
         renderMonsterRepoEditor();
@@ -3695,11 +3708,12 @@
       function renderMonsterRepoList() {
         const wrap = $('monsterRepoList');
         if (!wrap) return;
-        if (!monsterRepo.length) {
+        const myMonsters = monsterRepo.filter(isMyRepoItem);
+        if (!myMonsters.length) {
           wrap.innerHTML = `<div class="text-[11px] text-slate-500 py-3 text-center">저장된 몬스터가 없습니다.<br/>우측에서 작성 후 [저장하기]를 누르세요.</div>`;
           return;
         }
-        wrap.innerHTML = monsterRepo.map((m) => `
+        wrap.innerHTML = myMonsters.map((m) => `
           <button type="button" data-em="${m.id}" class="w-full flex items-center justify-between gap-2 text-left px-3 py-2 rounded-xl border text-xs font-bold transition ${
             editingMonster && editingMonster.id === m.id ? 'bg-amber-500/20 border-amber-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-300'
           }">
@@ -3709,7 +3723,7 @@
         `).join('');
         wrap.querySelectorAll('[data-em]').forEach((btn) => {
           btn.onclick = () => {
-            const found = monsterRepo.find((x) => x.id === btn.dataset.em);
+            const found = myMonsters.find((x) => x.id === btn.dataset.em);
             if (found) {
               editingMonster = JSON.parse(JSON.stringify(found));
               renderMonsterRepoList();
@@ -4486,6 +4500,7 @@
       };
       $('saveBossRepoBtn').onclick = () => {
         if (!editingBoss) return;
+        editingBoss.ownerId = localUserId;
         editingBoss.name = (editingBoss.name || '').trim() || '보스';
         editingBoss.maxHp = Math.max(1, Number(editingBoss.maxHp) || 300);
         const idx = bossRepo.findIndex((b) => b.id === editingBoss.id);
@@ -4580,6 +4595,7 @@
       };
       $('saveMonsterRepoBtn').onclick = () => {
         if (!editingMonster) return;
+        editingMonster.ownerId = localUserId;
         editingMonster.name = (editingMonster.name || '').trim() || '몬스터';
         editingMonster.maxHp = Math.max(1, Number(editingMonster.maxHp) || 100);
         const idx = monsterRepo.findIndex((m) => m.id === editingMonster.id);
