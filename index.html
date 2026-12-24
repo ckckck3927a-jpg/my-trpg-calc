@@ -305,6 +305,36 @@
           <button type="button" data-theme-pick="black-white" class="theme-btn px-2 py-1.5 rounded-lg border border-zinc-400 bg-black text-white">블랙-화이트</button>
         </div>
 
+        <!-- 사용자 지정 인터페이스 색상 캔버스 (개인 적용) -->
+        <div class="pt-2 border-t border-slate-800/80 space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-slate-300">나만의 색상 직접 지정 (캔버스 미리보기)</span>
+            <button id="customColorResetBtn" type="button" class="text-[10px] font-bold text-rose-300 hover:underline">기본 테마로 복귀</button>
+          </div>
+          <canvas id="customThemeCanvas" width="380" height="84" class="w-full h-auto rounded-xl border border-slate-700 bg-slate-950 block"></canvas>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px] font-bold text-slate-300">
+            <label class="flex items-center justify-between gap-1 bg-slate-950/70 border border-slate-800 rounded-lg px-2 py-1 cursor-pointer">
+              <span>배경</span>
+              <input id="customBgColorInput" type="color" value="#0b1120" class="w-5 h-5 bg-transparent border-0 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between gap-1 bg-slate-950/70 border border-slate-800 rounded-lg px-2 py-1 cursor-pointer">
+              <span>카드</span>
+              <input id="customCardColorInput" type="color" value="#0f172a" class="w-5 h-5 bg-transparent border-0 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between gap-1 bg-slate-950/70 border border-slate-800 rounded-lg px-2 py-1 cursor-pointer">
+              <span>포인트</span>
+              <input id="customAccentColorInput" type="color" value="#3b82f6" class="w-5 h-5 bg-transparent border-0 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between gap-1 bg-slate-950/70 border border-slate-800 rounded-lg px-2 py-1 cursor-pointer">
+              <span>글자</span>
+              <input id="customTextColorInput" type="color" value="#e2e8f0" class="w-5 h-5 bg-transparent border-0 cursor-pointer" />
+            </label>
+          </div>
+          <button id="applyCustomColorBtn" type="button" class="w-full py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-extrabold transition">
+            커스텀 색상 적용 (개인 저장)
+          </button>
+        </div>
+
         <!-- 개인 전용: 메인 카드 안쪽 사진 적용 (시작 화면 & 인게임 공통) -->
         <div class="pt-2 border-t border-slate-800/80 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
@@ -1383,8 +1413,83 @@
       const PERSONAL_MEMO_KEY = 'trpg_clean_personal_memo_v1';
       const UI_ICONS_KEY = 'trpg_online_ui_icons_v1';
       const THEME_KEY = 'trpg_online_theme_v1';
+      const CUSTOM_THEME_COLORS_KEY = 'trpg_online_custom_colors_v1';
       const PERSONAL_CARD_BG_KEY = 'trpg_personal_card_bg_v1';
       const PERSONAL_CARD_DIM_KEY = 'trpg_personal_card_dim_v1';
+
+      function getSavedCustomColors() {
+        try {
+          const parsed = JSON.parse(safeGetItem(CUSTOM_THEME_COLORS_KEY) || 'null');
+          if (parsed && parsed.bg && parsed.card && parsed.accent && parsed.text) return parsed;
+        } catch (e) {}
+        return { bg: '#0b1120', card: '#0f172a', accent: '#3b82f6', text: '#e2e8f0' };
+      }
+
+      function drawCustomThemeCanvas(colors) {
+        const canvas = $('customThemeCanvas');
+        if (!canvas || !canvas.getContext) return;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        // 배경
+        ctx.fillStyle = colors.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // 카드 영역
+        ctx.fillStyle = colors.card;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(14, 12, w - 28, h - 24, 12);
+        else ctx.rect(14, 12, w - 28, h - 24);
+        ctx.fill();
+        ctx.strokeStyle = colors.accent;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 텍스트 미리보기
+        ctx.fillStyle = colors.text;
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillText('인터페이스 색상 미리보기', 28, 38);
+        ctx.globalAlpha = 0.75;
+        ctx.font = '11px sans-serif';
+        ctx.fillText('시작 화면 · 인게임 개인 적용', 28, 56);
+        ctx.globalAlpha = 1;
+
+        // 포인트 버튼 미리보기
+        ctx.fillStyle = colors.accent;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(w - 102, 26, 74, 32, 8);
+        else ctx.rect(w - 102, 26, 74, 32);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('버튼', w - 76, 46);
+      }
+
+      function applyCustomColorsVars(colors, save = true) {
+        const root = document.documentElement;
+        root.style.setProperty('--t-bg', colors.bg);
+        root.style.setProperty('--t-card', colors.card);
+        root.style.setProperty('--t-input', colors.bg);
+        root.style.setProperty('--t-border', colors.accent);
+        root.style.setProperty('--t-text', colors.text);
+        root.style.setProperty('--t-muted', colors.text);
+        root.style.setProperty('--t-accent', colors.accent);
+        root.style.setProperty('--t-accent-text', '#ffffff');
+        root.setAttribute('data-theme', 'custom');
+        if (save) {
+          safeSetItem(CUSTOM_THEME_COLORS_KEY, JSON.stringify(colors));
+          safeSetItem(THEME_KEY, 'custom');
+        }
+        document.querySelectorAll('[data-theme-pick]').forEach((btn) => btn.classList.remove('active'));
+        drawCustomThemeCanvas(colors);
+      }
+
+      function clearCustomColorsVars() {
+        const root = document.documentElement;
+        ['--t-bg', '--t-card', '--t-input', '--t-border', '--t-text', '--t-muted', '--t-accent', '--t-accent-text'].forEach((k) => root.style.removeProperty(k));
+      }
 
       function applyPersonalCardBg() {
         const bgUrl = (safeGetItem(PERSONAL_CARD_BG_KEY) || '').trim();
@@ -1403,6 +1508,16 @@
       }
 
       function applyTheme(themeId) {
+        if (themeId === 'custom') {
+          const colors = getSavedCustomColors();
+          if ($('customBgColorInput')) $('customBgColorInput').value = colors.bg;
+          if ($('customCardColorInput')) $('customCardColorInput').value = colors.card;
+          if ($('customAccentColorInput')) $('customAccentColorInput').value = colors.accent;
+          if ($('customTextColorInput')) $('customTextColorInput').value = colors.text;
+          applyCustomColorsVars(colors, false);
+          return;
+        }
+        clearCustomColorsVars();
         const valid = ['white-blue', 'white-red', 'white-green', 'white-black', 'black-blue', 'black-red', 'black-green', 'black-white'];
         const chosen = valid.includes(themeId) ? themeId : 'black-blue';
         document.documentElement.setAttribute('data-theme', chosen);
@@ -4365,6 +4480,28 @@
         btn.onclick = () => applyTheme(btn.dataset.themePick);
       });
 
+      const readCustomColorInputs = () => ({
+        bg: $('customBgColorInput') ? $('customBgColorInput').value : '#0b1120',
+        card: $('customCardColorInput') ? $('customCardColorInput').value : '#0f172a',
+        accent: $('customAccentColorInput') ? $('customAccentColorInput').value : '#3b82f6',
+        text: $('customTextColorInput') ? $('customTextColorInput').value : '#e2e8f0'
+      });
+      ['customBgColorInput', 'customCardColorInput', 'customAccentColorInput', 'customTextColorInput'].forEach((id) => {
+        if ($(id)) $(id).oninput = () => drawCustomThemeCanvas(readCustomColorInputs());
+      });
+      if ($('applyCustomColorBtn')) {
+        $('applyCustomColorBtn').onclick = () => {
+          applyCustomColorsVars(readCustomColorInputs(), true);
+          toast('커스텀 인터페이스 색상이 적용되었습니다! (개인 저장)', 'success');
+        };
+      }
+      if ($('customColorResetBtn')) {
+        $('customColorResetBtn').onclick = () => {
+          applyTheme('black-blue');
+          toast('기본 테마(블랙-블루)로 복귀했습니다.', 'info');
+        };
+      }
+
       if ($('personalCardBgFileInput')) {
         $('personalCardBgFileInput').onchange = (e) => {
           const f = e.target.files[0];
@@ -5235,6 +5372,7 @@
       renderOpenRoomList();
       renderTurnSoundBtn();
       applyTheme(safeGetItem(THEME_KEY) || 'black-blue');
+      drawCustomThemeCanvas(getSavedCustomColors());
       applyPersonalCardBg();
     })();
   </script>
