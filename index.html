@@ -399,7 +399,7 @@
   </div>
 
   <!-- 2. 메인 앱 쉘 -->
-  <div id="appShell" class="relative z-10 hidden max-w-6xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
+  <div id="appShell" class="relative z-10 hidden max-w-[1440px] mx-auto px-3 sm:px-5 pt-4 space-y-4">
 
     <!-- 상단 헤더 -->
     <header class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
@@ -711,7 +711,13 @@
       <div id="partyHpBarList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
     </section>
 
-    <!-- 메인 2단 그리드: 좌측 스텟 주사위 & 계산기 / 우측 메모장 & 로그 & 채팅 -->
+    <!-- 메인 레이아웃: 좌측 전투 영역 / 우측 독립 스킬 & 전투 메모장 사이드바 -->
+    <div class="flex flex-col xl:flex-row gap-4 items-start">
+
+      <!-- 좌측: 기존 전투·로그·채팅 영역 -->
+      <div class="flex-1 min-w-0 w-full space-y-4">
+
+    <!-- 메인 2단 그리드: 좌측 스텟 주사위 & 계산기 / 우측 로그 & 채팅 -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
 
       <!-- 좌측: 내 캐릭터 선택 / 스텟 선택 / 주사위 / 전투 계산기 -->
@@ -859,15 +865,32 @@
             <select id="calcTargetCharSelect" class="flex-1 min-w-[130px] bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none"></select>
             <button id="calcApplyCharDmgBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-bold text-rose-300 disabled:opacity-40 disabled:cursor-not-allowed">피해(-)</button>
             <button id="calcApplyCharHealBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-bold text-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed">회복(+)</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 우측: 스킬 & 전투 메모장 + 전투 로그 + 실시간 채팅 -->
+      <!-- 우측: 전투 로그 + 실시간 채팅 -->
       <div class="lg:col-span-5 flex flex-col gap-4">
 
-        <!-- 스킬 & 전투 메모장 -->
         <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold text-emerald-300">전투 로그</h2>
+            <button id="clearLogBtn" type="button" class="gm-only hidden text-[11px] text-slate-400 hover:text-rose-400">비우기</button>
+          </div>
+          <div id="logList" class="space-y-1.5 max-h-52 overflow-y-auto pr-1 text-xs"></div>
+        </section>
+
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5 flex-1">
+          <h2 class="text-xs font-extrabold text-cyan-300">실시간 채팅</h2>
+          <div id="chatList" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs flex-1"></div>
+          <form id="chatForm" class="flex gap-1.5 pt-2 border-t border-slate-800">
+            <input id="chatInput" type="text" placeholder="메시지 입력..." class="flex-1 bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">전송</button>
+          </form>
+        </section>
+      </div>
+    </div>
+      </div>
+
+      <!-- 우측 독립 패널: 스킬 & 전투 메모장 (긴 문장 전체 보기) -->
+      <aside class="w-full xl:w-[440px] shrink-0 xl:sticky xl:top-4">
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5 shadow-xl flex flex-col">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <h2 class="text-xs font-extrabold text-amber-300">스킬 & 전투 메모장</h2>
@@ -889,10 +912,10 @@
             </button>
           </div>
 
-          <!-- 메모 본문 입력창 -->
-          <textarea id="memoTextarea" rows="6"
+          <!-- 메모 본문 입력창 (긴 문장 풀로 보기용 확장 높이) -->
+          <textarea id="memoTextarea" rows="22"
             placeholder="스킬 이름, 판정 스텟, 데미지 공식, 쿨타임 등을 자유롭게 적어두세요."
-            class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl p-3 text-xs leading-relaxed text-white outline-none resize-y min-h-[9rem]"></textarea>
+            class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl p-3 text-xs leading-relaxed text-white outline-none resize-y min-h-[24rem] xl:min-h-[calc(100vh-14rem)] whitespace-pre-wrap break-words"></textarea>
 
           <!-- 메모장 편의 도구 바 -->
           <div class="flex flex-wrap items-center justify-between gap-1.5">
@@ -916,24 +939,7 @@
             </div>
           </div>
         </section>
-
-        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xs font-extrabold text-emerald-300">전투 로그</h2>
-            <button id="clearLogBtn" type="button" class="gm-only hidden text-[11px] text-slate-400 hover:text-rose-400">비우기</button>
-          </div>
-          <div id="logList" class="space-y-1.5 max-h-52 overflow-y-auto pr-1 text-xs"></div>
-        </section>
-
-        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5 flex-1">
-          <h2 class="text-xs font-extrabold text-cyan-300">실시간 채팅</h2>
-          <div id="chatList" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs flex-1"></div>
-          <form id="chatForm" class="flex gap-1.5 pt-2 border-t border-slate-800">
-            <input id="chatInput" type="text" placeholder="메시지 입력..." class="flex-1 bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none" />
-            <button type="submit" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">전송</button>
-          </form>
-        </section>
-      </div>
+      </aside>
     </div>
   </div>
 
