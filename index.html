@@ -563,7 +563,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40">STATUS</span>
             <span class="text-xs font-extrabold text-fuchsia-200 flex-1">지속피해(DoT) & 스턴</span>
-            <span class="text-[11px] text-slate-400">보스 스턴 시 턴 자동 스킵 · 타이밍별 자동 피해 계산</span>
+            <span class="text-[11px] text-slate-400">행동시 = 턴 종료 시 발동 · 피격시 = 데미지 입을 시 발동 · 보스 스턴 시 턴 자동 스킵</span>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 bg-slate-950/70 border border-slate-800 rounded-xl p-2 text-xs">
             <select id="statusTargetSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 font-bold text-white outline-none"></select>
@@ -573,11 +573,12 @@
             </select>
             <input id="statusNameInput" type="text" placeholder="상태명" class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white outline-none" />
             <select id="statusTriggerSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 font-bold text-cyan-300 outline-none">
-              <option value="enemy_act">적 행동시</option>
-              <option value="enemy_hit">적 피격시</option>
-              <option value="my_act">내 행동시</option>
-              <option value="my_hit">내 피격시</option>
+              <option value="enemy_act">적 행동시 (적 턴 종료)</option>
+              <option value="enemy_hit">적 피격시 (적 피격)</option>
+              <option value="my_act">내 행동시 (내 턴 종료)</option>
+              <option value="my_hit">내 피격시 (내 피격)</option>
             </select>
+            <select id="statusOwnerSelect" class="hidden bg-slate-900 border border-cyan-500/40 rounded-lg px-2 py-1 font-bold text-cyan-200 outline-none"></select>
             <div id="statusDmgWrap" class="inline-flex items-center gap-1">
               <span class="text-[11px] text-slate-400">피해</span>
               <input id="statusDmgInput" type="number" min="0" value="5" class="w-12 bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 font-mono font-bold text-rose-300 text-center outline-none" />
@@ -1953,28 +1954,101 @@
         return { absorbed, remainDmg, beforeHp, afterHp: entity.curHp, knockedOut: beforeHp > 0 && entity.curHp <= 0 };
       }
 
-      function triggerStatuses(triggerType, targetIdFilter = null) {
-        const active = (roomData.statuses || []).filter((s) => s.trigger === triggerType && (!targetIdFilter || s.targetId === targetIdFilter));
-        if (!active.length) return;
+      let statusOwnerTouched = false;
+
+      function resolveStatusTarget(targetId) {
+        if (!targetId || targetId === 'BOSS') {
+          const hasBoss = Boolean((roomData.boss.name && roomData.boss.name.trim()) || Number(roomData.boss.maxHp) > 0);
+          return { id: 'BOSS', isEnemy: true, entity: hasBoss ? roomData.boss : null, name: roomData.boss.name || 'BOSS' };
+        }
+        if (String(targetId).startsWith('EB:')) {
+          const eb = (roomData.extraBosses || []).find((x) => x.id === String(targetId).slice(3));
+          return { id: targetId, isEnemy: true, entity: eb || null, name: eb ? eb.name : '추가보스' };
+        }
+        if (String(targetId).startsWith('MON:')) {
+          const mon = (roomData.monsters || []).find((x) => x.id === String(targetId).slice(4));
+          return { id: targetId, isEnemy: true, entity: mon || null, name: mon ? mon.name : '몬스터' };
+        }
+        const ch = characters.find((c) => c.id === targetId);
+        return { id: targetId, isEnemy: false, entity: ch || null, name: ch ? ch.name : '대상' };
+      }
+
+      function updateStatusFormVisibility() {
+        const isDot = $('statusTypeSelect') && $('statusTypeSelect').value === 'dot';
+        if ($('statusDmgWrap')) $('statusDmgWrap').classList.toggle('hidden', !isDot);
+        if ($('statusTriggerSelect')) $('statusTriggerSelect').classList.toggle('hidden', !isDot);
+        const ownerSel = $('statusOwnerSelect');
+        if (ownerSel) {
+          const tVal = $('statusTargetSelect') ? $('statusTargetSelect').value : 'BOSS';
+          const isEnemyTarget = !tVal || tVal === 'BOSS' || tVal.startsWith('EB:') || tVal.startsWith('MON:');
+          const trig = $('statusTriggerSelect') ? $('statusTriggerSelect').value : '';
+          const needOwner = isDot && isEnemyTarget && (trig === 'my_act' || trig === 'my_hit') && characters.length > 0;
+          ownerSel.classList.toggle('hidden', !needOwner);
+        }
+      }
+
+      function triggerStatuses(triggerType, context = {}) {
+        const list = roomData.statuses || [];
+        if (!list.length) return false;
+        const trigLabel = { enemy_act: '적 행동시', enemy_hit: '적 피격시', my_act: '내 행동시', my_hit: '내 피격시' };
         let changed = false;
-        active.forEach((st) => {
-          if (st.type !== 'dot' || (st.dmg || 0) <= 0) return;
-          if (st.targetId === 'BOSS') {
-            const res = applyDamageWithShield(roomData.boss, st.dmg);
-            roomData.logs.unshift({ cancelled: true, title: `[지속피해] ${roomData.boss.name || 'BOSS'} · ${st.name} (-${st.dmg})`, formula: `보호막 흡수 ${res.absorbed} / HP ${res.beforeHp} → ${res.afterHp}`, time: formatTime() });
-            changed = true;
-          } else {
-            const ch = characters.find((c) => c.id === st.targetId);
-            if (ch) {
-              const res = applyDamageWithShield(ch, st.dmg);
-              roomData.logs.unshift({ cancelled: true, title: `[지속피해] ${ch.name} · ${st.name} (-${st.dmg})`, formula: `보호막 흡수 ${res.absorbed} / HP ${res.beforeHp} → ${res.afterHp}`, time: formatTime() });
-              changed = true;
+
+        list.forEach((st) => {
+          if (st.type !== 'dot' || st.trigger !== triggerType || (Number(st.turns) || 0) <= 0) return;
+          const dmg = Math.max(0, Number(st.dmg) || 0);
+          if (dmg <= 0) return;
+
+          const target = resolveStatusTarget(st.targetId);
+          if (!target || !target.entity) return;
+
+          let shouldTrigger = false;
+
+          if (triggerType === 'my_act') {
+            // 내 행동시 = 플레이어가 턴 종료했을 때, 지속피해가 걸린 적(또는 본인)에게 피해 적용
+            if (target.isEnemy) {
+              const ownerExists = st.ownerId && st.ownerId !== 'ALL' && characters.some((c) => c.id === st.ownerId);
+              shouldTrigger = !ownerExists || st.ownerId === context.actorId;
+            } else {
+              shouldTrigger = target.id === context.actorId;
+            }
+          } else if (triggerType === 'enemy_act') {
+            // 적 행동시 = 적(보스/몬스터)이 턴 종료했을 때, 지속피해가 걸린 적(또는 대상)에게 피해 적용
+            shouldTrigger = true;
+          } else if (triggerType === 'enemy_hit') {
+            // 적 피격시 = 적이 데미지를 입었을 때, 그 적에게 걸린 지속피해 발동
+            if (target.isEnemy) {
+              shouldTrigger = !context.hitEnemyId || target.id === context.hitEnemyId;
+            } else {
+              shouldTrigger = true;
+            }
+          } else if (triggerType === 'my_hit') {
+            // 내 피격시 = 내가 데미지를 입었을 때, 지속피해가 걸린 적(또는 본인)에게 피해 적용
+            if (target.isEnemy) {
+              const ownerExists = st.ownerId && st.ownerId !== 'ALL' && characters.some((c) => c.id === st.ownerId);
+              shouldTrigger = !ownerExists || st.ownerId === context.hitCharId;
+            } else {
+              shouldTrigger = target.id === context.hitCharId;
             }
           }
+
+          if (!shouldTrigger) return;
+
+          const res = applyDamageWithShield(target.entity, dmg);
+          roomData.logs.unshift({
+            cancelled: true,
+            title: `[지속피해 · ${trigLabel[triggerType] || triggerType}] ${target.name} · ${st.name} (-${dmg})`,
+            formula: `보호막 흡수 ${res.absorbed} / HP ${res.beforeHp} → ${res.afterHp}${!target.isEnemy && res.knockedOut ? ' [행동불가]' : ''}`,
+            time: formatTime()
+          });
           st.turns = Math.max(0, (Number(st.turns) || 1) - 1);
+          changed = true;
         });
-        roomData.statuses = (roomData.statuses || []).filter((s) => (Number(s.turns) || 0) > 0);
-        if (changed) saveBoth();
+
+        if (changed) {
+          roomData.statuses = (roomData.statuses || []).filter((s) => (Number(s.turns) || 0) > 0);
+          saveBoth();
+        }
+        return changed;
       }
 
       // ===== 렌더링 =====
@@ -2107,8 +2181,23 @@
               </div>` : ''}
             </div>`;
         }).join('');
-        ebWrap.querySelectorAll('[data-eb-del]').forEach((btn) => { btn.onclick = () => { roomData.extraBosses = roomData.extraBosses.filter((x) => x.id !== btn.dataset.ebDel); saveRoomOnly(); renderBoss(); }; });
-        ebWrap.querySelectorAll('[data-eb-d]').forEach((btn) => { btn.onclick = () => { const x = roomData.extraBosses.find((i) => i.id === btn.dataset.ebId); if (!x) return; x.curHp = Math.max(0, Math.min(x.maxHp, (x.curHp ?? x.maxHp) + Number(btn.dataset.ebD))); saveRoomOnly(); renderBoss(); }; });
+        ebWrap.querySelectorAll('[data-eb-del]').forEach((btn) => {
+          btn.onclick = () => {
+            const id = btn.dataset.ebDel;
+            roomData.extraBosses = roomData.extraBosses.filter((x) => x.id !== id);
+            roomData.statuses = (roomData.statuses || []).filter((s) => s.targetId !== 'EB:' + id);
+            saveRoomOnly(); renderAll();
+          };
+        });
+        ebWrap.querySelectorAll('[data-eb-d]').forEach((btn) => {
+          btn.onclick = () => {
+            const x = roomData.extraBosses.find((i) => i.id === btn.dataset.ebId); if (!x) return;
+            const d = Number(btn.dataset.ebD) || 0;
+            x.curHp = Math.max(0, Math.min(x.maxHp, (x.curHp ?? x.maxHp) + d));
+            if (d < 0) triggerStatuses('enemy_hit', { hitEnemyId: 'EB:' + x.id });
+            saveBoth(); renderAll();
+          };
+        });
       }
 
       function renderMonsterBar() {
@@ -2136,8 +2225,23 @@
               </div>` : ''}
             </div>`;
         }).join('');
-        wrap.querySelectorAll('[data-mon-del]').forEach((btn) => { btn.onclick = () => { roomData.monsters = roomData.monsters.filter((x) => x.id !== btn.dataset.monDel); saveRoomOnly(); renderMonsterBar(); }; });
-        wrap.querySelectorAll('[data-mon-d]').forEach((btn) => { btn.onclick = () => { const x = roomData.monsters.find((i) => i.id === btn.dataset.monId); if (!x) return; x.curHp = Math.max(0, Math.min(x.maxHp, (x.curHp ?? x.maxHp) + Number(btn.dataset.monD))); saveRoomOnly(); renderMonsterBar(); }; });
+        wrap.querySelectorAll('[data-mon-del]').forEach((btn) => {
+          btn.onclick = () => {
+            const id = btn.dataset.monDel;
+            roomData.monsters = roomData.monsters.filter((x) => x.id !== id);
+            roomData.statuses = (roomData.statuses || []).filter((s) => s.targetId !== 'MON:' + id);
+            saveRoomOnly(); renderAll();
+          };
+        });
+        wrap.querySelectorAll('[data-mon-d]').forEach((btn) => {
+          btn.onclick = () => {
+            const x = roomData.monsters.find((i) => i.id === btn.dataset.monId); if (!x) return;
+            const d = Number(btn.dataset.monD) || 0;
+            x.curHp = Math.max(0, Math.min(x.maxHp, (x.curHp ?? x.maxHp) + d));
+            if (d < 0) triggerStatuses('enemy_hit', { hitEnemyId: 'MON:' + x.id });
+            saveBoth(); renderAll();
+          };
+        });
       }
 
       function renderSummonBar() {
@@ -2173,20 +2277,42 @@
         if (tSel) {
           const prev = tSel.value;
           const opts = [];
-          if (roomData.boss.name) opts.push(`<option value="BOSS">[BOSS] ${roomData.boss.name}</option>`);
-          characters.forEach((c) => opts.push(`<option value="${c.id}">${c.name}</option>`));
+          if ((roomData.boss.name && roomData.boss.name.trim()) || Number(roomData.boss.maxHp) > 0) {
+            opts.push(`<option value="BOSS">[BOSS] ${roomData.boss.name || '보스'}</option>`);
+          }
+          (roomData.extraBosses || []).forEach((eb) => opts.push(`<option value="EB:${eb.id}">[추가보스] ${eb.name}</option>`));
+          (roomData.monsters || []).forEach((mon) => opts.push(`<option value="MON:${mon.id}">[몬스터] ${mon.name}</option>`));
+          characters.forEach((c) => opts.push(`<option value="${c.id}">[플레이어] ${c.name}</option>`));
           tSel.innerHTML = opts.join('') || `<option value="BOSS">[BOSS]</option>`;
           if (prev && [...tSel.options].some((o) => o.value === prev)) tSel.value = prev;
         }
+        const oSel = $('statusOwnerSelect');
+        if (oSel) {
+          const prevO = oSel.value;
+          const oOpts = [`<option value="ALL">기준: 플레이어 전체</option>`];
+          characters.forEach((c) => oOpts.push(`<option value="${c.id}">기준: ${c.name}</option>`));
+          oSel.innerHTML = oOpts.join('');
+          if (statusOwnerTouched && prevO && [...oSel.options].some((o) => o.value === prevO)) {
+            oSel.value = prevO;
+          } else if (mode === 'player' && activeCharId && characters.some((c) => c.id === activeCharId)) {
+            oSel.value = activeCharId;
+          } else {
+            oSel.value = 'ALL';
+          }
+        }
+        updateStatusFormVisibility();
+
         const wrap = $('activeStatusList'); if (!wrap) return;
         const list = roomData.statuses || [];
         if (!list.length) { wrap.innerHTML = `<div class="text-[11px] text-slate-500">부여된 상태이상이 없습니다.</div>`; return; }
         const trigLabel = { enemy_act: '적 행동시', enemy_hit: '적 피격시', my_act: '내 행동시', my_hit: '내 피격시' };
         wrap.innerHTML = list.map((s) => {
-          const targetName = s.targetId === 'BOSS' ? (roomData.boss.name || 'BOSS') : ((characters.find((c) => c.id === s.targetId) || {}).name || '대상');
+          const targetName = resolveStatusTarget(s.targetId).name;
+          const ownerChar = (s.ownerId && s.ownerId !== 'ALL') ? characters.find((c) => c.id === s.ownerId) : null;
+          const trigText = (trigLabel[s.trigger] || s.trigger) + (ownerChar && (s.trigger === 'my_act' || s.trigger === 'my_hit') ? `:${ownerChar.name}` : '');
           return `
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-bold ${s.type === 'stun' ? 'bg-amber-500/20 border-amber-400/50 text-amber-200' : 'bg-fuchsia-500/20 border-fuchsia-400/50 text-fuchsia-200'}">
-              <span>${targetName} · ${s.name} ${s.type === 'stun' ? '(스턴)' : `(-${s.dmg}/${trigLabel[s.trigger] || s.trigger})`} ${s.turns}회</span>
+              <span>${targetName} · ${s.name} ${s.type === 'stun' ? '(스턴)' : `(-${s.dmg}/${trigText})`} ${s.turns}회</span>
               <button type="button" data-st-del="${s.id}" class="text-slate-300 hover:text-rose-400 font-bold">×</button>
             </span>`;
         }).join('');
@@ -2225,8 +2351,12 @@
 
       function getSortedTurnList() {
         const list = characters.map((c) => ({ id: c.id, name: c.name, agi: getEntityAgility(c.stats), curHp: Number(c.curHp ?? c.maxHp), maxHp: Number(c.maxHp) || 100, isDead: isCharIncapacitated(c), isBoss: false, isMine: isMyChar(c) }));
-        if (roomData.boss.name && roomData.boss.name.trim()) {
-          list.push({ id: 'BOSS', name: roomData.boss.name, agi: getEntityAgility(roomData.boss.stats), curHp: Number(roomData.boss.curHp) || 0, maxHp: Number(roomData.boss.maxHp) || 0, isDead: false, isBoss: true, isMine: mode === 'gm' });
+        const hasMainBoss = Boolean((roomData.boss.name && roomData.boss.name.trim()) || Number(roomData.boss.maxHp) > 0);
+        if (hasMainBoss) {
+          list.push({ id: 'BOSS', name: (roomData.boss.name && roomData.boss.name.trim()) ? roomData.boss.name : '보스', agi: getEntityAgility(roomData.boss.stats), curHp: Number(roomData.boss.curHp) || 0, maxHp: Number(roomData.boss.maxHp) || 0, isDead: false, isBoss: true, isMine: mode === 'gm' });
+        } else if ((roomData.extraBosses && roomData.extraBosses.length) || (roomData.monsters && roomData.monsters.length)) {
+          const enemyLabel = (roomData.extraBosses && roomData.extraBosses[0] && roomData.extraBosses[0].name) || (roomData.monsters && roomData.monsters[0] && roomData.monsters[0].name) || '적';
+          list.push({ id: 'BOSS', name: enemyLabel, agi: 0, curHp: 1, maxHp: 1, isDead: false, isBoss: true, isMine: mode === 'gm' });
         }
         if (Array.isArray(roomData.customTurnOrder) && roomData.customTurnOrder.length) {
           const orderMap = new Map(roomData.customTurnOrder.map((id, i) => [id, i]));
@@ -2339,9 +2469,18 @@
         if (!perm.canEndTurn) return toast(perm.reason || '자신의 턴에만 종료할 수 있습니다.', 'warn');
         const list = getSortedTurnList();
         if (!list.length) return;
+        const curIdx = (Number(roomData.turnIndex) || 0) % list.length;
+        const endingActor = list[curIdx];
+        if (endingActor) {
+          if (endingActor.isBoss) {
+            triggerStatuses('enemy_act', { actorId: endingActor.id });
+          } else {
+            triggerStatuses('my_act', { actorId: endingActor.id });
+          }
+        }
         roomData.turnIndex = (Number(roomData.turnIndex) || 0) + 1;
         autoSkipIncapacitatedTurn();
-        saveRoomOnly(); renderAll();
+        saveBoth(); renderAll();
       }
 
       function renderPartyHp() {
@@ -2387,6 +2526,7 @@
             const amt = Math.max(1, Number(inp ? inp.value : 10) || 10);
             const res = applyDamageWithShield(ch, amt);
             roomData.logs.unshift({ cancelled: true, title: `[GM 피해] ${ch.name} (-${amt})`, formula: `보호막 흡수 ${res.absorbed} / HP ${res.beforeHp} → ${res.afterHp}${res.knockedOut ? ' [행동불가]' : ''}`, time: formatTime() });
+            triggerStatuses('my_hit', { hitCharId: ch.id });
             saveBoth(); renderAll();
           };
         });
@@ -2608,9 +2748,11 @@
       document.querySelectorAll('[data-boss-delta]').forEach((b) => {
         b.onclick = () => {
           if (mode !== 'gm') return;
+          const delta = Number(b.dataset.bossDelta) || 0;
           roomData.lastBossHp = roomData.boss.curHp;
-          roomData.boss.curHp = Math.max(0, Math.min(roomData.boss.maxHp || 0, (roomData.boss.curHp || 0) + Number(b.dataset.bossDelta)));
-          saveRoomOnly(); renderBoss();
+          roomData.boss.curHp = Math.max(0, Math.min(roomData.boss.maxHp || 0, (roomData.boss.curHp || 0) + delta));
+          if (delta < 0) triggerStatuses('enemy_hit', { hitEnemyId: 'BOSS' });
+          saveBoth(); renderAll();
         };
       });
       $('bossResetHpBtn').onclick = () => { if (mode !== 'gm') return; roomData.lastBossHp = roomData.boss.curHp; roomData.boss.curHp = roomData.boss.maxHp; saveRoomOnly(); renderBoss(); };
@@ -2665,16 +2807,16 @@
       function getCalcEnemyTarget() {
         const sel = $('calcTargetEnemySelect');
         const val = sel ? sel.value : 'BOSS';
-        if (!val || val === 'BOSS') return { kind: 'BOSS', entity: roomData.boss, label: roomData.boss.name || 'BOSS' };
+        if (!val || val === 'BOSS') return { kind: 'BOSS', statusId: 'BOSS', entity: roomData.boss, label: roomData.boss.name || 'BOSS' };
         if (val.startsWith('EB:')) {
           const eb = (roomData.extraBosses || []).find((x) => x.id === val.slice(3));
-          if (eb) return { kind: 'EB', entity: eb, label: eb.name };
+          if (eb) return { kind: 'EB', statusId: val, entity: eb, label: eb.name };
         }
         if (val.startsWith('MON:')) {
           const mon = (roomData.monsters || []).find((x) => x.id === val.slice(4));
-          if (mon) return { kind: 'MON', entity: mon, label: mon.name };
+          if (mon) return { kind: 'MON', statusId: val, entity: mon, label: mon.name };
         }
-        return { kind: 'BOSS', entity: roomData.boss, label: roomData.boss.name || 'BOSS' };
+        return { kind: 'BOSS', statusId: 'BOSS', entity: roomData.boss, label: roomData.boss.name || 'BOSS' };
       }
       $('calcApplyBossDmgBtn').onclick = () => {
         const perm = getTurnPermissionState();
@@ -2686,8 +2828,8 @@
         const res = applyDamageWithShield(target.entity, val);
         const actor = getSelectedActor();
         roomData.logs.unshift({ cancelled: false, title: `[피해] ${actor ? actor.name : 'GM'} → ${target.label} (-${val})`, formula: `보호막 흡수 ${res.absorbed} / HP ${res.beforeHp} → ${res.afterHp}`, time: formatTime() });
-        if (target.kind === 'BOSS') triggerStatuses('enemy_hit', 'BOSS');
-        saveRoomOnly();
+        triggerStatuses('enemy_hit', { hitEnemyId: target.statusId });
+        saveBoth();
         renderAll();
         toast(`${target.label}에게 ${val} 피해 적용!`, 'danger');
       };
@@ -2738,15 +2880,23 @@
       document.querySelectorAll('[data-clear-icon]').forEach((b) => { b.onclick = () => { uiIcons[b.dataset.clearIcon] = ''; saveStartIcons(); }; });
 
       // 상태이상 / 보호막 / 턴 순서 / 보스 공격 / 계산기 / 메모장 이벤트
-      $('statusTypeSelect').onchange = (e) => $('statusDmgWrap').classList.toggle('hidden', e.target.value !== 'dot');
+      $('statusTypeSelect').onchange = () => updateStatusFormVisibility();
+      $('statusTriggerSelect').onchange = () => updateStatusFormVisibility();
+      $('statusTargetSelect').onchange = () => updateStatusFormVisibility();
+      if ($('statusOwnerSelect')) $('statusOwnerSelect').onchange = () => { statusOwnerTouched = true; };
       $('addStatusBtn').onclick = () => {
         const targetId = $('statusTargetSelect').value || 'BOSS';
         const type = $('statusTypeSelect').value;
         const name = $('statusNameInput').value.trim() || (type === 'stun' ? '스턴' : '지속피해');
         const trigger = $('statusTriggerSelect').value;
+        const isEnemyTarget = targetId === 'BOSS' || targetId.startsWith('EB:') || targetId.startsWith('MON:');
+        const ownerId = (type === 'dot' && isEnemyTarget && (trigger === 'my_act' || trigger === 'my_hit') && $('statusOwnerSelect'))
+          ? ($('statusOwnerSelect').value || 'ALL')
+          : 'ALL';
         const dmg = type === 'dot' ? Math.max(0, Number($('statusDmgInput').value) || 0) : 0;
         const turns = Math.max(1, Number($('statusTurnsInput').value) || 1);
-        roomData.statuses.push({ id: 'st_' + Date.now(), targetId, type, name, trigger, dmg, turns });
+        roomData.statuses.push({ id: 'st_' + Date.now(), targetId, ownerId, type, name, trigger, dmg, turns });
+        statusOwnerTouched = false;
         saveRoomOnly(); renderStatusBar(); toast(`${name} 부여 완료!`, 'success');
       };
 
@@ -2833,6 +2983,7 @@
             formula: `보호막 흡수 ${res.absorbed} / HP ${res.beforeHp} → ${res.afterHp}${res.knockedOut ? ' [행동불가]' : ''}`,
             time: formatTime()
           });
+          if (t.kind === 'C') triggerStatuses('my_hit', { hitCharId: t.obj.id });
         });
         saveBoth();
         renderAll();
@@ -2924,7 +3075,9 @@
       $('charSelect').onchange = (e) => {
         activeCharId = e.target.value || null;
         activeStatId = null;
+        statusOwnerTouched = false;
         renderCombatSelectors();
+        renderStatusBar();
         renderMemoPad(true);
       };
       function executeStatRoll() {
@@ -2970,9 +3123,8 @@
           time: formatTime()
         });
         if ($('manualDiceInput')) $('manualDiceInput').value = '';
-        triggerStatuses(actor.id === 'BOSS' ? 'enemy_act' : 'my_act', actor.id);
         saveRoomOnly();
-        if (typeof renderLogs === 'function') renderLogs();
+        renderLogs();
         toast(`${statName} 판정 ${isFail ? '실패' : '성공'}! (판정값 ${diffVal})`, isFail ? 'danger' : 'success');
       }
       $('rollBtn').onclick = executeStatRoll;
@@ -3042,33 +3194,6 @@
           updateCalcPreview();
         };
       });
-      $('calcApplyBossDmgBtn').onclick = () => {
-        const perm = getTurnPermissionState();
-        if (!perm.canAct) return toast(perm.reason || '자신의 턴에만 적용할 수 있습니다.', 'warn');
-        const val = Math.max(0, Math.round(safeEvalMath($('calcExprInput').value) || 0));
-        if (!val) return toast('적용할 수치를 계산하세요.', 'warn');
-        roomData.lastBossHp = roomData.boss.curHp;
-        const res = applyDamageWithShield(roomData.boss, val);
-        const actor = getSelectedActor();
-        roomData.logs.unshift({ cancelled: false, title: `[보스 피해] ${actor ? actor.name : 'GM'} → ${roomData.boss.name || 'BOSS'} (-${val})`, formula: `보호막 흡수 ${res.absorbed} / HP ${res.beforeHp} → ${res.afterHp}`, time: formatTime() });
-        triggerStatuses('enemy_hit', 'BOSS');
-        saveRoomOnly();
-        renderAll();
-        toast(`보스에게 ${val} 피해 적용!`, 'danger');
-      };
-      $('calcApplyBossHealBtn').onclick = () => {
-        const perm = getTurnPermissionState();
-        if (!perm.canAct) return toast(perm.reason || '자신의 턴에만 적용할 수 있습니다.', 'warn');
-        const val = Math.max(0, Math.round(safeEvalMath($('calcExprInput').value) || 0));
-        if (!val) return toast('적용할 수치를 계산하세요.', 'warn');
-        roomData.lastBossHp = roomData.boss.curHp;
-        const before = Number(roomData.boss.curHp) || 0;
-        roomData.boss.curHp = Math.min(Math.max(0, Number(roomData.boss.maxHp) || 0), before + val);
-        roomData.logs.unshift({ cancelled: false, title: `[보스 회복] ${roomData.boss.name || 'BOSS'} (+${val})`, formula: `HP ${before} → ${roomData.boss.curHp}`, time: formatTime() });
-        saveRoomOnly();
-        renderAll();
-        toast(`보스 HP +${val} 회복!`, 'success');
-      };
       $('calcSendLogBtn').onclick = () => {
         const perm = getTurnPermissionState();
         if (!perm.canAct) return toast(perm.reason || '자신의 턴에만 전송할 수 있습니다.', 'warn');
@@ -3089,7 +3214,7 @@
         if (!ch || !val) return toast('대상 캐릭터와 수치를 확인하세요.', 'warn');
         const res = applyDamageWithShield(ch, val);
         roomData.logs.unshift({ cancelled: true, title: `[피해] ${ch.name} (-${val})`, formula: `보호막 흡수 ${res.absorbed} / HP ${res.beforeHp} → ${res.afterHp}${res.knockedOut ? ' [행동불가]' : ''}`, time: formatTime() });
-        triggerStatuses('my_hit', ch.id);
+        triggerStatuses('my_hit', { hitCharId: ch.id });
         saveBoth();
         renderAll();
         toast(`${ch.name}에게 ${val} 피해 적용!`, 'danger');
