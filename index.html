@@ -2311,6 +2311,11 @@
           lastRenderedMemoKey = key;
         }
         $('memoOwnerBadge').textContent = activeMemoTab === 'personal' ? '개인 전용' : activeMemoTab === 'room' ? '방 공유' : '캐릭터 스킬';
+        const activeCls = 'py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 transition';
+        const idleCls = 'py-1.5 rounded-lg text-slate-400 hover:text-white transition';
+        if ($('memoTabCharBtn')) $('memoTabCharBtn').className = activeMemoTab === 'char' ? activeCls : idleCls;
+        if ($('memoTabRoomBtn')) $('memoTabRoomBtn').className = activeMemoTab === 'room' ? activeCls : idleCls;
+        if ($('memoTabPersonalBtn')) $('memoTabPersonalBtn').className = activeMemoTab === 'personal' ? activeCls : idleCls;
       }
 
       function renderLogs() {
@@ -2379,6 +2384,7 @@
         $('editCharName').value = editingChar.name || '';
         $('editCharMaxHp').value = editingChar.maxHp || 100;
         $('editCharMemo').value = editingChar.memo || '';
+        if ($('editCharAvatarUrl')) $('editCharAvatarUrl').value = editingChar.avatar || '';
         setSafeImgSrc($('editCharAvatarPreview'), editingChar.avatar || makeAvatarSvg('IMG'), makeAvatarSvg('IMG'));
         const wrap = $('editStatsList'); wrap.innerHTML = '';
         (editingChar.stats || []).forEach((st) => {
@@ -2396,9 +2402,12 @@
       $('loginBtn').onclick = () => {
         const nick = ($('loginNicknameInput').value || '').trim();
         if (!nick) return toast('닉네임을 입력하세요.', 'warn');
-        loginNick = nick; safeSetItem(LOGIN_KEY, nick);
+        loginNick = nick;
+        safeSetItem(LOGIN_KEY, nick);
         localUserId = 'acc_' + encodeURIComponent(nick);
-        loadAllPersonalRepos(); renderLoginUI(); toast(`${nick}님으로 로그인했습니다.`, 'success');
+        loadAllPersonalRepos();
+        renderLoginUI();
+        toast(`${nick} 계정으로 로그인했습니다.`, 'success');
       };
       $('logoutBtn').onclick = () => {
         loginNick = ''; safeSetItem(LOGIN_KEY, '');
@@ -2471,20 +2480,54 @@
       $('deleteCharBtn').onclick = () => { if (!editingChar) return; characters = characters.filter((c) => c.id !== editingChar.id); myPersonalRepo = myPersonalRepo.filter((c) => c.id !== editingChar.id); saveMyPersonalRepo(); saveCharsOnly(); editingChar = null; openRepoModal(); if (mode) renderAll(); };
 
       // 보스/몬스터/소환수 저장소 모달 열기·닫기
-      const bindModalToggle = (openIds, closeId, modalId, onOpen) => {
-        openIds.forEach((id) => { if ($(id)) $(id).onclick = () => { if (onOpen) onOpen(); $(modalId).classList.remove('hidden'); $(modalId).classList.add('flex'); }; });
-        if ($(closeId)) $(closeId).onclick = () => { $(modalId).classList.add('hidden'); $(modalId).classList.remove('flex'); };
-      };
-      bindModalToggle(['startOpenBossRepoBtn', 'openBossRepoBtn'], 'closeBossRepoBtn', 'bossRepoModal', () => {
-        editingBoss = bossRepo[0] ? JSON.parse(JSON.stringify(bossRepo[0])) : { id: 'b_' + Date.now(), ownerId: localUserId, name: '새 보스', maxHp: 300, avatar: '', memo: '', stats: [{ id: 'bs_1', name: '공격력', value: 12 }, { id: 'bs_2', name: '민첩', value: 8 }] };
-        $('bossRepoList').innerHTML = bossRepo.map((b) => `<button type="button" data-br="${b.id}" class="w-full text-left px-3 py-2 rounded-xl border text-xs font-bold bg-slate-950 border-slate-800 text-slate-200">${b.name}</button>`).join('');
-        $('editBossRepoName').value = editingBoss.name; $('editBossRepoMaxHp').value = editingBoss.maxHp; $('editBossRepoMemo').value = editingBoss.memo || '';
-      });
+      function renderBossRepoList() {
+        const wrap = $('bossRepoList'); if (!wrap) return;
+        wrap.innerHTML = bossRepo.length
+          ? bossRepo.map((b) => `<button type="button" data-br="${b.id}" class="w-full text-left px-3 py-2 rounded-xl border text-xs font-bold ${editingBoss && editingBoss.id === b.id ? 'bg-purple-500/20 border-purple-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-200'}">${b.name}</button>`).join('')
+          : `<div class="text-[11px] text-slate-500 text-center py-2">없음</div>`;
+        wrap.querySelectorAll('[data-br]').forEach((btn) => {
+          btn.onclick = () => {
+            const f = bossRepo.find((x) => x.id === btn.dataset.br);
+            if (f) { editingBoss = JSON.parse(JSON.stringify(f)); renderBossRepoList(); renderBossRepoEditor(); }
+          };
+        });
+      }
+      function renderBossRepoEditor() {
+        if (!editingBoss) return;
+        $('editBossRepoName').value = editingBoss.name || '';
+        $('editBossRepoMaxHp').value = editingBoss.maxHp || 300;
+        $('editBossRepoMemo').value = editingBoss.memo || '';
+        $('editBossAvatarUrl').value = editingBoss.avatar || '';
+        setSafeImgSrc($('editBossAvatarPreview'), editingBoss.avatar || makeAvatarSvg('BOSS', '#3b0764', '#e9d5ff'), makeAvatarSvg('BOSS', '#3b0764', '#e9d5ff'));
+        const wrap = $('editBossStatsList'); if (!wrap) return;
+        wrap.innerHTML = '';
+        (editingBoss.stats || []).forEach((st) => {
+          const row = document.createElement('div'); row.className = 'flex items-center gap-1.5';
+          row.innerHTML = `<input type="text" class="st-n flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white" value="${st.name || ''}" /><input type="number" class="st-v w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-purple-300" value="${st.value ?? 0}" /><button type="button" class="st-d text-rose-400 font-bold px-1">×</button>`;
+          row.querySelector('.st-n').oninput = (e) => st.name = e.target.value;
+          row.querySelector('.st-v').oninput = (e) => st.value = Number(e.target.value) || 0;
+          row.querySelector('.st-d').onclick = () => { editingBoss.stats = editingBoss.stats.filter((x) => x.id !== st.id); renderBossRepoEditor(); };
+          wrap.appendChild(row);
+        });
+      }
+      function openBossRepoModal() {
+        loadAllPersonalRepos();
+        if (!editingBoss) editingBoss = bossRepo[0] ? JSON.parse(JSON.stringify(bossRepo[0])) : { id: 'b_' + Date.now(), ownerId: localUserId, name: '새 보스', maxHp: 300, avatar: '', memo: '', stats: [{ id: 'bs_1', name: '공격력', value: 12 }, { id: 'bs_2', name: '민첩', value: 8 }] };
+        renderBossRepoList();
+        renderBossRepoEditor();
+        $('bossRepoModal').classList.remove('hidden');
+        $('bossRepoModal').classList.add('flex');
+      }
+      ['startOpenBossRepoBtn', 'openBossRepoBtn'].forEach((id) => { if ($(id)) $(id).onclick = openBossRepoModal; });
+      $('closeBossRepoBtn').onclick = () => { $('bossRepoModal').classList.add('hidden'); $('bossRepoModal').classList.remove('flex'); };
+      $('newBossRepoBtn').onclick = () => { editingBoss = { id: 'b_' + Date.now(), ownerId: localUserId, name: '새 보스', maxHp: 300, avatar: '', memo: '', stats: [{ id: 'bs_1', name: '공격력', value: 12 }, { id: 'bs_2', name: '민첩', value: 8 }] }; renderBossRepoList(); renderBossRepoEditor(); };
+      $('addBossStatBtn').onclick = () => { if (!editingBoss) return; if (!Array.isArray(editingBoss.stats)) editingBoss.stats = []; editingBoss.stats.push({ id: 'bs_' + Date.now(), name: '새 스텟', value: 10 }); renderBossRepoEditor(); };
+      $('deleteBossRepoBtn').onclick = () => { if (!editingBoss) return; bossRepo = bossRepo.filter((x) => x.id !== editingBoss.id); saveBossRepo(); editingBoss = null; openBossRepoModal(); toast('보스 삭제됨', 'info'); };
       $('saveBossRepoBtn').onclick = () => {
         if (!editingBoss) return;
-        editingBoss.ownerId = localUserId; editingBoss.name = $('editBossRepoName').value.trim() || '보스'; editingBoss.maxHp = Math.max(1, Number($('editBossRepoMaxHp').value) || 300); editingBoss.memo = $('editBossRepoMemo').value;
+        editingBoss.ownerId = localUserId; editingBoss.name = $('editBossRepoName').value.trim() || '보스'; editingBoss.maxHp = Math.max(1, Number($('editBossRepoMaxHp').value) || 300); editingBoss.memo = $('editBossRepoMemo').value; editingBoss.avatar = $('editBossAvatarUrl').value.trim();
         const i = bossRepo.findIndex((x) => x.id === editingBoss.id); if (i === -1) bossRepo.push(JSON.parse(JSON.stringify(editingBoss))); else bossRepo[i] = JSON.parse(JSON.stringify(editingBoss));
-        saveBossRepo(); toast('보스 저장 완료!', 'success');
+        saveBossRepo(); renderBossRepoList(); toast('보스 저장 완료!', 'success');
       };
       $('applyBossToRoomBtn').onclick = () => {
         if (mode !== 'gm') return toast('GM 전용 기능입니다.', 'warn');
@@ -2499,17 +2542,7 @@
         saveRoomOnly(); renderBoss(); toast('보스 추가 소환 완료!', 'success');
       };
 
-      bindModalToggle(['startOpenMonsterRepoBtn', 'openMonsterRepoBtn', 'openMonsterRepoQuickBtn'], 'closeMonsterRepoBtn', 'monsterRepoModal', () => {
-        editingMonster = monsterRepo[0] ? JSON.parse(JSON.stringify(monsterRepo[0])) : { id: 'm_' + Date.now(), ownerId: localUserId, name: '새 몬스터', maxHp: 100, avatar: '', memo: '', stats: [] };
-        $('monsterRepoList').innerHTML = monsterRepo.map((m) => `<button type="button" data-mr="${m.id}" class="w-full text-left px-3 py-2 rounded-xl border text-xs font-bold bg-slate-950 border-slate-800 text-slate-200">${m.name}</button>`).join('');
-        $('editMonsterRepoName').value = editingMonster.name; $('editMonsterRepoMaxHp').value = editingMonster.maxHp;
-      });
-      $('saveMonsterRepoBtn').onclick = () => {
-        if (!editingMonster) return;
-        editingMonster.ownerId = localUserId; editingMonster.name = $('editMonsterRepoName').value.trim() || '몬스터'; editingMonster.maxHp = Math.max(1, Number($('editMonsterRepoMaxHp').value) || 100);
-        const i = monsterRepo.findIndex((x) => x.id === editingMonster.id); if (i === -1) monsterRepo.push(JSON.parse(JSON.stringify(editingMonster))); else monsterRepo[i] = JSON.parse(JSON.stringify(editingMonster));
-        saveMonsterRepo(); toast('몬스터 저장 완료!', 'success');
-      };
+      $('closeMonsterRepoBtn').onclick = () => { $('monsterRepoModal').classList.add('hidden'); $('monsterRepoModal').classList.remove('flex'); };
       $('summonMonsterToRoomBtn').onclick = () => {
         if (mode !== 'gm') return toast('GM 전용 기능입니다.', 'warn');
         if (!editingMonster) return;
@@ -2517,22 +2550,170 @@
         saveRoomOnly(); renderMonsterBar(); toast('몬스터 소환 완료!', 'success');
       };
 
-      bindModalToggle(['startOpenSummonRepoBtn', 'openSummonRepoBtn', 'openSummonRepoQuickBtn'], 'closeSummonRepoBtn', 'summonRepoModal', () => {
-        editingSummon = summonRepo[0] ? JSON.parse(JSON.stringify(summonRepo[0])) : { id: 's_' + Date.now(), ownerId: localUserId, name: '새 소환수', maxHp: 60, avatar: '', memo: '', stats: [] };
-        $('summonRepoList').innerHTML = summonRepo.map((s) => `<button type="button" data-sr="${s.id}" class="w-full text-left px-3 py-2 rounded-xl border text-xs font-bold bg-slate-950 border-slate-800 text-slate-200">${s.name}</button>`).join('');
-        $('editSummonRepoName').value = editingSummon.name; $('editSummonRepoMaxHp').value = editingSummon.maxHp;
-      });
-      $('saveSummonRepoBtn').onclick = () => {
-        if (!editingSummon) return;
-        editingSummon.ownerId = localUserId; editingSummon.name = $('editSummonRepoName').value.trim() || '소환수'; editingSummon.maxHp = Math.max(1, Number($('editSummonRepoMaxHp').value) || 60);
-        const i = summonRepo.findIndex((x) => x.id === editingSummon.id); if (i === -1) summonRepo.push(JSON.parse(JSON.stringify(editingSummon))); else summonRepo[i] = JSON.parse(JSON.stringify(editingSummon));
-        saveSummonRepo(); toast('소환수 저장 완료!', 'success');
-      };
+      $('closeSummonRepoBtn').onclick = () => { $('summonRepoModal').classList.add('hidden'); $('summonRepoModal').classList.remove('flex'); };
       $('summonToRoomBtn').onclick = () => {
         if (!editingSummon) return;
         roomData.summons.push({ id: 'sum_' + Date.now(), name: editingSummon.name, maxHp: editingSummon.maxHp, curHp: editingSummon.maxHp, shield: 0 });
         saveRoomOnly(); renderAll(); toast('소환수 소환 완료!', 'success');
       };
+
+      // 몬스터/소환수 저장소 완전 연동 (목록/스텟/이미지/추가/삭제)
+      function renderMonsterRepoList() {
+        const wrap = $('monsterRepoList'); if (!wrap) return;
+        wrap.innerHTML = monsterRepo.length
+          ? monsterRepo.map((m) => `<button type="button" data-mr="${m.id}" class="w-full text-left px-3 py-2 rounded-xl border text-xs font-bold ${editingMonster && editingMonster.id === m.id ? 'bg-amber-500/20 border-amber-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-200'}">${m.name}</button>`).join('')
+          : `<div class="text-[11px] text-slate-500 text-center py-2">없음</div>`;
+        wrap.querySelectorAll('[data-mr]').forEach((btn) => {
+          btn.onclick = () => {
+            const f = monsterRepo.find((x) => x.id === btn.dataset.mr);
+            if (f) { editingMonster = JSON.parse(JSON.stringify(f)); renderMonsterRepoList(); renderMonsterRepoEditor(); }
+          };
+        });
+      }
+      function renderMonsterRepoEditor() {
+        if (!editingMonster) return;
+        $('editMonsterRepoName').value = editingMonster.name || '';
+        $('editMonsterRepoMaxHp').value = editingMonster.maxHp || 100;
+        $('editMonsterRepoMemo').value = editingMonster.memo || '';
+        $('editMonsterAvatarUrl').value = editingMonster.avatar || '';
+        setSafeImgSrc($('editMonsterAvatarPreview'), editingMonster.avatar || makeAvatarSvg('MON', '#451a03', '#fde68a'), makeAvatarSvg('MON', '#451a03', '#fde68a'));
+        const wrap = $('editMonsterStatsList'); if (!wrap) return;
+        wrap.innerHTML = '';
+        (editingMonster.stats || []).forEach((st) => {
+          const row = document.createElement('div'); row.className = 'flex items-center gap-1.5';
+          row.innerHTML = `<input type="text" class="st-n flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white" value="${st.name || ''}" /><input type="number" class="st-v w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-amber-300" value="${st.value ?? 0}" /><button type="button" class="st-d text-rose-400 font-bold px-1">×</button>`;
+          row.querySelector('.st-n').oninput = (e) => st.name = e.target.value;
+          row.querySelector('.st-v').oninput = (e) => st.value = Number(e.target.value) || 0;
+          row.querySelector('.st-d').onclick = () => { editingMonster.stats = editingMonster.stats.filter((x) => x.id !== st.id); renderMonsterRepoEditor(); };
+          wrap.appendChild(row);
+        });
+      }
+      function openMonsterRepoModalFull() {
+        loadAllPersonalRepos();
+        if (!editingMonster) editingMonster = monsterRepo[0] ? JSON.parse(JSON.stringify(monsterRepo[0])) : { id: 'm_' + Date.now(), ownerId: localUserId, name: '새 몬스터', maxHp: 100, avatar: '', memo: '', stats: [] };
+        renderMonsterRepoList(); renderMonsterRepoEditor();
+        $('monsterRepoModal').classList.remove('hidden'); $('monsterRepoModal').classList.add('flex');
+      }
+      ['startOpenMonsterRepoBtn', 'openMonsterRepoBtn', 'openMonsterRepoQuickBtn'].forEach((id) => { if ($(id)) $(id).onclick = openMonsterRepoModalFull; });
+      $('newMonsterRepoBtn').onclick = () => { editingMonster = { id: 'm_' + Date.now(), ownerId: localUserId, name: '새 몬스터', maxHp: 100, avatar: '', memo: '', stats: [] }; renderMonsterRepoList(); renderMonsterRepoEditor(); };
+      $('addMonsterStatBtn').onclick = () => { if (!editingMonster) return; if (!Array.isArray(editingMonster.stats)) editingMonster.stats = []; editingMonster.stats.push({ id: 'ms_' + Date.now(), name: '새 스텟', value: 10 }); renderMonsterRepoEditor(); };
+      $('deleteMonsterRepoBtn').onclick = () => { if (!editingMonster) return; monsterRepo = monsterRepo.filter((x) => x.id !== editingMonster.id); saveMonsterRepo(); editingMonster = null; openMonsterRepoModalFull(); toast('몬스터 삭제됨', 'info'); };
+      $('saveMonsterRepoBtn').onclick = () => {
+        if (!editingMonster) return;
+        editingMonster.ownerId = localUserId; editingMonster.name = $('editMonsterRepoName').value.trim() || '몬스터'; editingMonster.maxHp = Math.max(1, Number($('editMonsterRepoMaxHp').value) || 100); editingMonster.memo = $('editMonsterRepoMemo').value; editingMonster.avatar = $('editMonsterAvatarUrl').value.trim();
+        const i = monsterRepo.findIndex((x) => x.id === editingMonster.id); if (i === -1) monsterRepo.push(JSON.parse(JSON.stringify(editingMonster))); else monsterRepo[i] = JSON.parse(JSON.stringify(editingMonster));
+        saveMonsterRepo(); renderMonsterRepoList(); toast('몬스터 저장 완료!', 'success');
+      };
+
+      function renderSummonRepoList() {
+        const wrap = $('summonRepoList'); if (!wrap) return;
+        wrap.innerHTML = summonRepo.length
+          ? summonRepo.map((s) => `<button type="button" data-sr="${s.id}" class="w-full text-left px-3 py-2 rounded-xl border text-xs font-bold ${editingSummon && editingSummon.id === s.id ? 'bg-emerald-500/20 border-emerald-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-200'}">${s.name}</button>`).join('')
+          : `<div class="text-[11px] text-slate-500 text-center py-2">없음</div>`;
+        wrap.querySelectorAll('[data-sr]').forEach((btn) => {
+          btn.onclick = () => {
+            const f = summonRepo.find((x) => x.id === btn.dataset.sr);
+            if (f) { editingSummon = JSON.parse(JSON.stringify(f)); renderSummonRepoList(); renderSummonRepoEditor(); }
+          };
+        });
+      }
+      function renderSummonRepoEditor() {
+        if (!editingSummon) return;
+        $('editSummonRepoName').value = editingSummon.name || '';
+        $('editSummonRepoMaxHp').value = editingSummon.maxHp || 60;
+        $('editSummonRepoMemo').value = editingSummon.memo || '';
+        $('editSummonAvatarUrl').value = editingSummon.avatar || '';
+        setSafeImgSrc($('editSummonAvatarPreview'), editingSummon.avatar || makeAvatarSvg('SUM', '#064e3b', '#a7f3d0'), makeAvatarSvg('SUM', '#064e3b', '#a7f3d0'));
+        const wrap = $('editSummonStatsList'); if (!wrap) return;
+        wrap.innerHTML = '';
+        (editingSummon.stats || []).forEach((st) => {
+          const row = document.createElement('div'); row.className = 'flex items-center gap-1.5';
+          row.innerHTML = `<input type="text" class="st-n flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white" value="${st.name || ''}" /><input type="number" class="st-v w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-emerald-300" value="${st.value ?? 0}" /><button type="button" class="st-d text-rose-400 font-bold px-1">×</button>`;
+          row.querySelector('.st-n').oninput = (e) => st.name = e.target.value;
+          row.querySelector('.st-v').oninput = (e) => st.value = Number(e.target.value) || 0;
+          row.querySelector('.st-d').onclick = () => { editingSummon.stats = editingSummon.stats.filter((x) => x.id !== st.id); renderSummonRepoEditor(); };
+          wrap.appendChild(row);
+        });
+      }
+      function openSummonRepoModalFull() {
+        loadAllPersonalRepos();
+        if (!editingSummon) editingSummon = summonRepo[0] ? JSON.parse(JSON.stringify(summonRepo[0])) : { id: 's_' + Date.now(), ownerId: localUserId, name: '새 소환수', maxHp: 60, avatar: '', memo: '', stats: [] };
+        renderSummonRepoList(); renderSummonRepoEditor();
+        $('summonRepoModal').classList.remove('hidden'); $('summonRepoModal').classList.add('flex');
+      }
+      ['startOpenSummonRepoBtn', 'openSummonRepoBtn', 'openSummonRepoQuickBtn'].forEach((id) => { if ($(id)) $(id).onclick = openSummonRepoModalFull; });
+      $('newSummonRepoBtn').onclick = () => { editingSummon = { id: 's_' + Date.now(), ownerId: localUserId, name: '새 소환수', maxHp: 60, avatar: '', memo: '', stats: [] }; renderSummonRepoList(); renderSummonRepoEditor(); };
+      $('addSummonStatBtn').onclick = () => { if (!editingSummon) return; if (!Array.isArray(editingSummon.stats)) editingSummon.stats = []; editingSummon.stats.push({ id: 'ss_' + Date.now(), name: '새 스텟', value: 10 }); renderSummonRepoEditor(); };
+      $('deleteSummonRepoBtn').onclick = () => { if (!editingSummon) return; summonRepo = summonRepo.filter((x) => x.id !== editingSummon.id); saveSummonRepo(); editingSummon = null; openSummonRepoModalFull(); toast('소환수 삭제됨', 'info'); };
+      $('saveSummonRepoBtn').onclick = () => {
+        if (!editingSummon) return;
+        editingSummon.ownerId = localUserId; editingSummon.name = $('editSummonRepoName').value.trim() || '소환수'; editingSummon.maxHp = Math.max(1, Number($('editSummonRepoMaxHp').value) || 60); editingSummon.memo = $('editSummonRepoMemo').value; editingSummon.avatar = $('editSummonAvatarUrl').value.trim();
+        const i = summonRepo.findIndex((x) => x.id === editingSummon.id); if (i === -1) summonRepo.push(JSON.parse(JSON.stringify(editingSummon))); else summonRepo[i] = JSON.parse(JSON.stringify(editingSummon));
+        saveSummonRepo(); renderSummonRepoList(); toast('소환수 저장 완료!', 'success');
+      };
+
+      // 이미지 업로드/URL/제거 연동 (캐릭터, 보스, 몬스터, 소환수)
+      const bindAvatarInputs = (fileId, urlId, clearId, previewId, getTarget, fbSvg) => {
+        if ($(fileId)) $(fileId).onchange = (e) => {
+          const f = e.target.files && e.target.files[0]; if (!f || !getTarget()) return;
+          compressImage(f, 512, (d) => { getTarget().avatar = d; if ($(urlId)) $(urlId).value = d; setSafeImgSrc($(previewId), d, fbSvg); });
+        };
+        if ($(urlId)) $(urlId).oninput = (e) => { if (!getTarget()) return; getTarget().avatar = e.target.value.trim(); setSafeImgSrc($(previewId), getTarget().avatar || fbSvg, fbSvg); };
+        if ($(clearId)) $(clearId).onclick = () => { if (!getTarget()) return; getTarget().avatar = ''; if ($(urlId)) $(urlId).value = ''; setSafeImgSrc($(previewId), fbSvg, fbSvg); };
+      };
+      bindAvatarInputs('editCharAvatarFile', 'editCharAvatarUrl', 'editCharAvatarClear', 'editCharAvatarPreview', () => editingChar, makeAvatarSvg('IMG'));
+      bindAvatarInputs('editBossAvatarFile', 'editBossAvatarUrl', 'editBossAvatarClear', 'editBossAvatarPreview', () => editingBoss, makeAvatarSvg('BOSS', '#3b0764', '#e9d5ff'));
+      bindAvatarInputs('editMonsterAvatarFile', 'editMonsterAvatarUrl', 'editMonsterAvatarClear', 'editMonsterAvatarPreview', () => editingMonster, makeAvatarSvg('MON', '#451a03', '#fde68a'));
+      bindAvatarInputs('editSummonAvatarFile', 'editSummonAvatarUrl', 'editSummonAvatarClear', 'editSummonAvatarPreview', () => editingSummon, makeAvatarSvg('SUM', '#064e3b', '#a7f3d0'));
+
+      // GM 보스 직접 HP 조작
+      $('bossNameInput').oninput = (e) => { if (mode !== 'gm') return; roomData.boss.name = e.target.value; saveRoomOnly(); renderBoss(); renderTurnOrder(); };
+      $('bossCurHpInput').onchange = (e) => { if (mode !== 'gm') return; roomData.lastBossHp = roomData.boss.curHp; roomData.boss.curHp = Math.max(0, Math.min(roomData.boss.maxHp || 99999, Number(e.target.value) || 0)); saveRoomOnly(); renderBoss(); };
+      $('bossMaxHpInput').onchange = (e) => { if (mode !== 'gm') return; roomData.boss.maxHp = Math.max(1, Number(e.target.value) || 1); roomData.boss.curHp = Math.min(roomData.boss.maxHp, roomData.boss.curHp || 0); saveRoomOnly(); renderBoss(); };
+      document.querySelectorAll('[data-boss-delta]').forEach((b) => {
+        b.onclick = () => {
+          if (mode !== 'gm') return;
+          roomData.lastBossHp = roomData.boss.curHp;
+          roomData.boss.curHp = Math.max(0, Math.min(roomData.boss.maxHp || 0, (roomData.boss.curHp || 0) + Number(b.dataset.bossDelta)));
+          saveRoomOnly(); renderBoss();
+        };
+      });
+      $('bossResetHpBtn').onclick = () => { if (mode !== 'gm') return; roomData.lastBossHp = roomData.boss.curHp; roomData.boss.curHp = roomData.boss.maxHp; saveRoomOnly(); renderBoss(); };
+      $('bossUndoBtn').onclick = () => { if (mode !== 'gm' || roomData.lastBossHp === null) return; roomData.boss.curHp = roomData.lastBossHp; roomData.lastBossHp = null; saveRoomOnly(); renderBoss(); };
+
+      // 주사위 직접 지정(custom) 면수 토글
+      $('diceTypeSelect').onchange = (e) => $('customDiceSidesInput').classList.toggle('hidden', e.target.value !== 'custom');
+      $('bossAtkDiceSides').onchange = (e) => {
+        $('bossAtkCustomSides').classList.toggle('hidden', e.target.value !== 'custom');
+        $('bossAtkDiceCountWrap').classList.toggle('hidden', e.target.value === '0');
+      };
+
+      // 전투 계산기 퀵 삽입 버튼 5종
+      const appendCalcToken = (tok) => { const inp = $('calcExprInput'); inp.value = (inp.value ? inp.value + ' + ' : '') + String(tok); updateCalcPreview(); };
+      $('calcInsStatBtn').onclick = () => { const actor = getSelectedActor(); const st = (actor && activeStatId !== 'RAW') ? ((actor.stats || []).find((s) => s.id === activeStatId)?.value || 0) : 0; appendCalcToken(st); };
+      $('calcInsDiceBtn').onclick = () => appendCalcToken(lastRollState.diceVal || 0);
+      $('calcInsDiffBtn').onclick = () => appendCalcToken(lastRollState.diffVal || 0);
+      $('calcInsBossCurBtn').onclick = () => appendCalcToken(roomData.boss.curHp || 0);
+      $('calcInsBossMaxBtn').onclick = () => appendCalcToken(roomData.boss.maxHp || 0);
+
+      // 시작 화면 개인 카드 배경 사진 & 아이콘 커스터마이징
+      $('personalCardBgFileInput').onchange = (e) => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        compressImage(f, 1280, (d) => { safeSetItem(PERSONAL_CARD_BG_KEY, d); applyPersonalCardBg(); toast('메인 카드 사진이 적용되었습니다.', 'success'); });
+      };
+      $('personalCardBgClearBtn').onclick = () => { safeSetItem(PERSONAL_CARD_BG_KEY, ''); applyPersonalCardBg(); toast('메인 카드 사진이 제거되었습니다.', 'info'); };
+      $('personalCardBgDimRange').oninput = (e) => { safeSetItem(PERSONAL_CARD_DIM_KEY, e.target.value); applyPersonalCardBg(); };
+      $('toggleStartIconCfgBtn').onclick = () => $('startIconCfgPanel').classList.toggle('hidden');
+      const bindStartIconFile = (id, key) => {
+        if ($(id)) $(id).onchange = (e) => {
+          const f = e.target.files && e.target.files[0]; if (!f) return;
+          compressImage(f, 256, (d) => { uiIcons[key] = d; saveStartIcons(); toast('아이콘이 변경되었습니다.', 'success'); });
+        };
+      };
+      bindStartIconFile('startLogoFileInput', 'logo');
+      bindStartIconFile('startPlayerIconFileInput', 'player');
+      bindStartIconFile('startGmIconFileInput', 'gm');
+      document.querySelectorAll('[data-clear-icon]').forEach((b) => { b.onclick = () => { uiIcons[b.dataset.clearIcon] = ''; saveStartIcons(); }; });
 
       // 상태이상 / 보호막 / 턴 순서 / 보스 공격 / 계산기 / 메모장 이벤트
       $('statusTypeSelect').onchange = (e) => $('statusDmgWrap').classList.toggle('hidden', e.target.value !== 'dot');
@@ -2595,10 +2776,16 @@
         for (let i = 0; i < cnt && sides > 0; i++) { const r = Math.floor(Math.random() * sides) + 1; rolls.push(r); dSum += r; }
         const expr = sides > 0 ? `${base} + ${rolls.join(' + ')}` : String(base);
         $('bossAtkCalcInput').value = expr;
-        $('bossAtkCalcPreview').textContent = `= ${safeEvalMath(expr) || 0}`;
-        toast('미니 계산기에 데미지가 입력되었습니다.', 'info');
+        const total = safeEvalMath(expr) || 0;
+        $('bossAtkCalcPreview').textContent = `= ${total}`;
+        $('bossAtkResultText').textContent = `계산기 전송 완료: ${expr} = ${total}`;
+        toast(`보스 공격 수식이 계산기로 전송되었습니다. (= ${total})`, 'info');
       };
-      $('bossAtkCalcInput').oninput = () => { $('bossAtkCalcPreview').textContent = `= ${safeEvalMath($('bossAtkCalcInput').value) ?? '수식 확인'}`; };
+      $('bossAtkCalcInput').oninput = () => {
+        const raw = $('bossAtkCalcInput').value.trim();
+        const val = raw ? safeEvalMath(raw) : 0;
+        $('bossAtkCalcPreview').textContent = val === null ? '= 수식 확인' : `= ${val}`;
+      };
       $('bossAtkApplyCalcBtn').onclick = () => {
         const dmg = Math.max(0, Math.round(safeEvalMath($('bossAtkCalcInput').value) || 0));
         if (!dmg) return toast('데미지 수식을 확인하세요.', 'warn');
@@ -2617,87 +2804,281 @@
         }
         targets.forEach((t) => {
           const res = applyDamageWithShield(t.obj, dmg);
-          roomData.logs.unshift({ cancelled: res.knockedOut, title: `[보스 공격] → ${t.obj.name} (-${dmg})`, formula: `보호막 흡수 ${res.absorbed} / HP ${res.beforeHp} → ${res.afterHp}`, time: formatTime() });
+          const atkName = ($('bossAtkNameInput').value || '').trim() || '보스 공격';
+          roomData.logs.unshift({
+            cancelled: true,
+            title: `[보스 공격] ${t.obj.name} · ${atkName} (-${dmg})`,
+            formula: `보호막 흡수 ${res.absorbed} / HP ${res.beforeHp} → ${res.afterHp}${res.knockedOut ? ' [행동불가]' : ''}`,
+            time: formatTime()
+          });
         });
-        triggerStatuses('enemy_act', 'BOSS');
-        saveBoth(); renderAll(); toast(`데미지 ${dmg} 적용 완료!`, 'danger');
+        saveBoth();
+        renderAll();
+        toast(`${targets.length}명에게 보스 데미지(${dmg}) 적용!`, 'danger');
+      };
+      $('openBgModalBtn').onclick = () => {
+        const url = (roomData.sceneBg || '').trim();
+        $('bgUrlInput').value = url;
+        $('bgModeSelect').value = roomData.bgMode || 'fullscreen';
+        $('bgDimRange').value = roomData.bgDim || 55;
+        $('bgDimValueText').textContent = `${roomData.bgDim || 55}%`;
+        if (url) { setSafeImgSrc($('bgPreviewImg'), url, EMPTY_IMG); $('bgPreviewImg').classList.remove('hidden'); $('bgPreviewEmpty').classList.add('hidden'); }
+        else { $('bgPreviewImg').classList.add('hidden'); $('bgPreviewEmpty').classList.remove('hidden'); }
+        $('bgModal').classList.remove('hidden'); $('bgModal').classList.add('flex');
+      };
+      $('bgUrlInput').oninput = (e) => {
+        const url = e.target.value.trim();
+        if (url) { setSafeImgSrc($('bgPreviewImg'), url, EMPTY_IMG); $('bgPreviewImg').classList.remove('hidden'); $('bgPreviewEmpty').classList.add('hidden'); }
+        else { $('bgPreviewImg').classList.add('hidden'); $('bgPreviewEmpty').classList.remove('hidden'); }
+      };
+      $('bgFileInput').onchange = (e) => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        compressImage(f, 1280, (d) => {
+          $('bgUrlInput').value = d;
+          setSafeImgSrc($('bgPreviewImg'), d, EMPTY_IMG);
+          $('bgPreviewImg').classList.remove('hidden');
+          $('bgPreviewEmpty').classList.add('hidden');
+        });
+      };
+      $('bgDimRange').oninput = (e) => { $('bgDimValueText').textContent = `${e.target.value}%`; };
+      $('closeBgModalBtn').onclick = () => { $('bgModal').classList.add('hidden'); $('bgModal').classList.remove('flex'); };
+      $('saveBgModalBtn').onclick = () => { roomData.sceneBg = $('bgUrlInput').value.trim(); roomData.bgMode = $('bgModeSelect').value; roomData.bgDim = Number($('bgDimRange').value) || 55; saveRoomOnly(); renderBackground(); $('bgModal').classList.add('hidden'); $('bgModal').classList.remove('flex'); toast('배경이 적용되었습니다.', 'success'); };
+      $('bgClearBtn').onclick = () => { $('bgUrlInput').value = ''; $('bgPreviewImg').classList.add('hidden'); $('bgPreviewEmpty').classList.remove('hidden'); roomData.sceneBg = ''; saveRoomOnly(); renderBackground(); toast('배경이 제거되었습니다.', 'info'); };
+
+      function extractYtId(url) {
+        const m = String(url || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
+        return m ? m[1] : '';
+      }
+      $('openBgmModalBtn').onclick = () => { $('bgmModal').classList.remove('hidden'); $('bgmModal').classList.add('flex'); };
+      $('closeBgmModalBtn').onclick = () => { $('bgmModal').classList.add('hidden'); $('bgmModal').classList.remove('flex'); };
+      $('bgmPlayYtBtn').onclick = () => {
+        const ytId = extractYtId($('bgmYtUrlInput').value.trim());
+        if (!ytId) return toast('유효한 유튜브 링크를 입력하세요.', 'warn');
+        roomData.bgmYtId = ytId;
+        roomData.bgmYtTitle = `유튜브 BGM (${ytId})`;
+        saveRoomOnly();
+        $('bgmStatusText').textContent = roomData.bgmYtTitle;
+        $('bgmPlayerWrap').classList.remove('hidden');
+        $('bgmYtWrap').classList.remove('hidden');
+        $('bgmAudioEl').classList.add('hidden');
+        $('bgmYtIframe').src = `https://www.youtube.com/embed/${ytId}?autoplay=1&loop=${$('bgmLoopCheck').checked ? 1 : 0}&playlist=${ytId}`;
+        $('bgmYtDirectLink').href = `https://www.youtube.com/watch?v=${ytId}`;
+        toast('BGM이 방에 공유되었습니다.', 'success');
+      };
+      $('bgmFileInput').onchange = (e) => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        const audio = $('bgmAudioEl');
+        audio.src = URL.createObjectURL(f);
+        audio.volume = (Number($('bgmVolumeRange').value) || 50) / 100;
+        audio.loop = $('bgmLoopCheck').checked;
+        audio.classList.remove('hidden');
+        $('bgmYtWrap').classList.add('hidden');
+        $('bgmPlayerWrap').classList.remove('hidden');
+        $('bgmStatusText').textContent = f.name;
+        audio.play().catch(() => {});
+      };
+      $('bgmVolumeRange').oninput = (e) => {
+        const v = Number(e.target.value) || 50;
+        $('bgmVolumeText').textContent = `${v}%`;
+        $('bgmAudioEl').volume = v / 100;
+      };
+      $('bgmLoopCheck').onchange = (e) => { $('bgmAudioEl').loop = e.target.checked; };
+      $('bgmStopBtn').onclick = () => {
+        $('bgmAudioEl').pause(); $('bgmAudioEl').currentTime = 0;
+        $('bgmYtIframe').src = 'about:blank';
+        $('bgmStatusText').textContent = '재생 중인 음악이 없습니다.';
+        roomData.bgmYtId = ''; roomData.bgmYtTitle = '';
+        saveRoomOnly(); renderPlayerBgmBar();
+      };
+      $('playerBgmToggleBtn').onclick = () => {
+        const wrap = $('playerBgmIframeWrap');
+        const opening = wrap.classList.contains('hidden');
+        wrap.classList.toggle('hidden', !opening);
+        $('playerBgmIframe').src = (opening && roomData.bgmYtId) ? `https://www.youtube.com/embed/${roomData.bgmYtId}?autoplay=1&loop=1&playlist=${roomData.bgmYtId}` : 'about:blank';
+        $('playerBgmToggleBtn').textContent = opening ? '닫기' : '듣기';
       };
 
-      $('charSelect').onchange = (e) => { activeCharId = e.target.value || null; activeStatId = null; renderAll(); };
+      // 누락되었던 핵심 전투 / 턴 / 계산기 / 로그 / 채팅 / 메모장 이벤트 바인딩
+      $('charSelect').onchange = (e) => {
+        activeCharId = e.target.value || null;
+        activeStatId = null;
+        renderCombatSelectors();
+        renderMemoPad(true);
+      };
       $('rollBtn').onclick = executeStatRoll;
       $('manualEndTurnBtn').onclick = manualEndTurn;
       $('subEndTurnBtn').onclick = manualEndTurn;
-      $('toggleTurnSoundBtn').onclick = () => { turnSoundEnabled = !turnSoundEnabled; safeSetItem(TURN_SOUND_KEY, turnSoundEnabled ? 'on' : 'off'); renderTurnSoundBtn(); };
-      $('resetTurnBtn').onclick = () => { roomData.turnIndex = 0; saveRoomOnly(); renderTurnOrder(); };
 
+      $('toggleTurnSoundBtn').onclick = () => {
+        turnSoundEnabled = !turnSoundEnabled;
+        safeSetItem(TURN_SOUND_KEY, turnSoundEnabled ? 'on' : 'off');
+        renderTurnSoundBtn();
+        toast(turnSoundEnabled ? '턴 알림음 ON' : '턴 알림음 OFF', 'info');
+      };
+      $('resetTurnBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        roomData.turnIndex = 0;
+        saveRoomOnly();
+        renderAll();
+        toast('1턴으로 초기화되었습니다.', 'info');
+      };
+      $('reviveAllBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        characters.forEach((c) => { if ((Number(c.curHp) || 0) <= 0) c.curHp = Math.max(1, Number(c.maxHp) || 100); });
+        saveCharsOnly();
+        renderAll();
+        toast('행동불가 캐릭터가 모두 부활했습니다.', 'success');
+      };
+      $('resetPartyHpBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        characters.forEach((c) => { c.curHp = Math.max(1, Number(c.maxHp) || 100); c.shield = 0; });
+        saveCharsOnly();
+        renderAll();
+        toast('전체 플레이어 체력이 초기화되었습니다.', 'success');
+      };
+
+      // 전투 계산기 키패드 & 적용 버튼
       $('calcExprInput').oninput = updateCalcPreview;
-      document.querySelectorAll('[data-calc-key]').forEach((b) => {
-        b.onclick = () => {
-          const k = b.dataset.calcKey, inp = $('calcExprInput');
+      document.querySelectorAll('[data-calc-key]').forEach((btn) => {
+        btn.onclick = () => {
+          const k = btn.dataset.calcKey;
+          const inp = $('calcExprInput');
           if (k === 'C') inp.value = '';
           else if (k === 'BACK') inp.value = inp.value.slice(0, -1);
-          else if (k === '=') { const r = safeEvalMath(inp.value); if (r !== null) inp.value = String(r); }
-          else inp.value += k;
+          else if (k === '=') {
+            const r = safeEvalMath(inp.value);
+            if (r !== null) inp.value = String(r);
+          } else inp.value += k;
           updateCalcPreview();
         };
       });
       $('calcApplyBossDmgBtn').onclick = () => {
-        const v = Math.max(0, Math.round(safeEvalMath($('calcExprInput').value) || 0));
-        if (!v) return;
-        const res = applyDamageWithShield(roomData.boss, v);
-        roomData.logs.unshift({ cancelled: false, title: `[피해 적용] 보스 -${v}`, formula: `보호막 흡수 ${res.absorbed} / HP ${res.beforeHp} → ${res.afterHp}`, time: formatTime() });
+        const perm = getTurnPermissionState();
+        if (!perm.canAct) return toast(perm.reason || '자신의 턴에만 적용할 수 있습니다.', 'warn');
+        const val = Math.max(0, Math.round(safeEvalMath($('calcExprInput').value) || 0));
+        if (!val) return toast('적용할 수치를 계산하세요.', 'warn');
+        roomData.lastBossHp = roomData.boss.curHp;
+        const res = applyDamageWithShield(roomData.boss, val);
+        const actor = getSelectedActor();
+        roomData.logs.unshift({ cancelled: false, title: `[보스 피해] ${actor ? actor.name : 'GM'} → ${roomData.boss.name || 'BOSS'} (-${val})`, formula: `보호막 흡수 ${res.absorbed} / HP ${res.beforeHp} → ${res.afterHp}`, time: formatTime() });
         triggerStatuses('enemy_hit', 'BOSS');
-        saveBoth(); renderAll(); toast(`보스에게 ${v} 피해 적용!`, 'success');
+        saveRoomOnly();
+        renderAll();
+        toast(`보스에게 ${val} 피해 적용!`, 'danger');
       };
       $('calcApplyBossHealBtn').onclick = () => {
-        const v = Math.max(0, Math.round(safeEvalMath($('calcExprInput').value) || 0));
-        roomData.boss.curHp = Math.min(roomData.boss.maxHp, (roomData.boss.curHp || 0) + v);
-        saveRoomOnly(); renderBoss();
+        const perm = getTurnPermissionState();
+        if (!perm.canAct) return toast(perm.reason || '자신의 턴에만 적용할 수 있습니다.', 'warn');
+        const val = Math.max(0, Math.round(safeEvalMath($('calcExprInput').value) || 0));
+        if (!val) return toast('적용할 수치를 계산하세요.', 'warn');
+        roomData.lastBossHp = roomData.boss.curHp;
+        const before = Number(roomData.boss.curHp) || 0;
+        roomData.boss.curHp = Math.min(Math.max(0, Number(roomData.boss.maxHp) || 0), before + val);
+        roomData.logs.unshift({ cancelled: false, title: `[보스 회복] ${roomData.boss.name || 'BOSS'} (+${val})`, formula: `HP ${before} → ${roomData.boss.curHp}`, time: formatTime() });
+        saveRoomOnly();
+        renderAll();
+        toast(`보스 HP +${val} 회복!`, 'success');
       };
       $('calcSendLogBtn').onclick = () => {
-        const v = safeEvalMath($('calcExprInput').value); if (v === null) return;
-        roomData.logs.unshift({ cancelled: false, title: `[계산기] 결과: ${v}`, formula: $('calcExprInput').value, time: formatTime() });
-        saveRoomOnly(); renderLogs();
+        const perm = getTurnPermissionState();
+        if (!perm.canAct) return toast(perm.reason || '자신의 턴에만 전송할 수 있습니다.', 'warn');
+        const expr = $('calcExprInput').value.trim();
+        const val = safeEvalMath(expr);
+        if (val === null) return toast('유효한 수식을 입력하세요.', 'warn');
+        const actor = getSelectedActor();
+        roomData.logs.unshift({ cancelled: false, title: `[계산 로그] ${actor ? actor.name : 'GM'} → ${val}`, formula: `${expr} = ${val}`, time: formatTime() });
+        saveRoomOnly();
+        renderLogs();
+        toast('계산 결과를 로그에 전송했습니다.', 'info');
       };
       $('calcApplyCharDmgBtn').onclick = () => {
-        const v = Math.max(0, Math.round(safeEvalMath($('calcExprInput').value) || 0));
-        const ch = characters.find((c) => c.id === $('calcTargetCharSelect').value); if (!ch) return;
-        const res = applyDamageWithShield(ch, v);
-        roomData.logs.unshift({ cancelled: res.knockedOut, title: `[피해 적용] ${ch.name} -${v}`, formula: `보호막 흡수 ${res.absorbed} / HP ${res.beforeHp} → ${res.afterHp}`, time: formatTime() });
-        saveBoth(); renderAll();
+        const perm = getTurnPermissionState();
+        if (!perm.canAct) return toast(perm.reason || '자신의 턴에만 적용할 수 있습니다.', 'warn');
+        const val = Math.max(0, Math.round(safeEvalMath($('calcExprInput').value) || 0));
+        const ch = characters.find((c) => c.id === $('calcTargetCharSelect').value);
+        if (!ch || !val) return toast('대상 캐릭터와 수치를 확인하세요.', 'warn');
+        const res = applyDamageWithShield(ch, val);
+        roomData.logs.unshift({ cancelled: true, title: `[피해] ${ch.name} (-${val})`, formula: `보호막 흡수 ${res.absorbed} / HP ${res.beforeHp} → ${res.afterHp}${res.knockedOut ? ' [행동불가]' : ''}`, time: formatTime() });
+        triggerStatuses('my_hit', ch.id);
+        saveBoth();
+        renderAll();
+        toast(`${ch.name}에게 ${val} 피해 적용!`, 'danger');
       };
       $('calcApplyCharHealBtn').onclick = () => {
-        const v = Math.max(0, Math.round(safeEvalMath($('calcExprInput').value) || 0));
-        const ch = characters.find((c) => c.id === $('calcTargetCharSelect').value); if (!ch) return;
-        ch.curHp = Math.min(ch.maxHp, (ch.curHp ?? ch.maxHp) + v);
-        saveBoth(); renderAll();
+        const perm = getTurnPermissionState();
+        if (!perm.canAct) return toast(perm.reason || '자신의 턴에만 적용할 수 있습니다.', 'warn');
+        const val = Math.max(0, Math.round(safeEvalMath($('calcExprInput').value) || 0));
+        const ch = characters.find((c) => c.id === $('calcTargetCharSelect').value);
+        if (!ch || !val) return toast('대상 캐릭터와 수치를 확인하세요.', 'warn');
+        const before = Number(ch.curHp) || 0;
+        ch.curHp = Math.min(Math.max(1, Number(ch.maxHp) || 100), before + val);
+        roomData.logs.unshift({ cancelled: false, title: `[회복] ${ch.name} (+${val})`, formula: `HP ${before} → ${ch.curHp}`, time: formatTime() });
+        saveBoth();
+        renderAll();
+        toast(`${ch.name} HP +${val} 회복!`, 'success');
       };
 
+      // 전투 로그 비우기 & 실시간 채팅
+      $('clearLogBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        roomData.logs = [];
+        saveRoomOnly();
+        renderLogs();
+        toast('전투 로그를 비웠습니다.', 'info');
+      };
+      $('chatForm').onsubmit = (e) => {
+        e.preventDefault();
+        const text = ($('chatInput').value || '').trim();
+        if (!text) return;
+        const actor = getSelectedActor();
+        const sender = mode === 'gm' ? 'GM' : (actor ? actor.name : (loginNick || '플레이어'));
+        roomData.chats.push({ sender, text, time: formatTime() });
+        $('chatInput').value = '';
+        saveRoomOnly();
+        renderChat();
+      };
+
+      // 스킬 & 전투 메모장
       $('memoTabCharBtn').onclick = () => { activeMemoTab = 'char'; renderMemoPad(true); };
       $('memoTabRoomBtn').onclick = () => { activeMemoTab = 'room'; renderMemoPad(true); };
       $('memoTabPersonalBtn').onclick = () => { activeMemoTab = 'personal'; renderMemoPad(true); };
-      $('memoTextarea').oninput = (e) => { clearTimeout(memoSaveTimer); memoSaveTimer = setTimeout(() => { persistActiveMemoText(e.target.value); $('memoSaveStatus').textContent = '자동 저장됨'; }, 350); };
-      $('memoAddTemplateBtn').onclick = () => { const ta = $('memoTextarea'); ta.value += (ta.value ? '\n' : '') + '[스킬명] 판정: 스텟명 | 효과: '; persistActiveMemoText(ta.value); };
-      $('memoCopyBtn').onclick = () => { $('memoTextarea').select(); document.execCommand('copy'); toast('복사 완료!', 'success'); };
-      $('memoClearBtn').onclick = () => { lastClearedMemoBackup = $('memoTextarea').value; $('memoTextarea').value = ''; persistActiveMemoText(''); $('memoUndoClearBtn').classList.remove('hidden'); };
-      $('memoUndoClearBtn').onclick = () => { if (lastClearedMemoBackup === null) return; $('memoTextarea').value = lastClearedMemoBackup; persistActiveMemoText(lastClearedMemoBackup); lastClearedMemoBackup = null; $('memoUndoClearBtn').classList.add('hidden'); };
-
-      $('chatForm').onsubmit = (e) => {
-        e.preventDefault(); const t = $('chatInput').value.trim(); if (!t) return;
-        roomData.chats.push({ sender: mode === 'gm' ? 'GM' : '플레이어', text: t, time: formatTime() });
-        $('chatInput').value = ''; saveRoomOnly(); renderChat();
+      $('memoTextarea').oninput = () => {
+        $('memoSaveStatus').textContent = '저장 중...';
+        clearTimeout(memoSaveTimer);
+        memoSaveTimer = setTimeout(() => {
+          persistActiveMemoText($('memoTextarea').value);
+          $('memoSaveStatus').textContent = '자동 저장됨';
+        }, 250);
       };
-      $('clearLogBtn').onclick = () => { if (mode !== 'gm') return; roomData.logs = []; saveRoomOnly(); renderLogs(); };
-      $('reviveAllBtn').onclick = () => { characters.forEach((c) => { if (isCharIncapacitated(c)) c.curHp = c.maxHp; }); saveBoth(); renderAll(); };
-      $('resetPartyHpBtn').onclick = () => { characters.forEach((c) => c.curHp = c.maxHp); saveBoth(); renderAll(); };
-
-      $('openBgModalBtn').onclick = () => { $('bgModal').classList.remove('hidden'); $('bgModal').classList.add('flex'); };
-      $('closeBgModalBtn').onclick = () => { $('bgModal').classList.add('hidden'); $('bgModal').classList.remove('flex'); };
-      $('saveBgModalBtn').onclick = () => { roomData.sceneBg = $('bgUrlInput').value.trim(); roomData.bgMode = $('bgModeSelect').value; roomData.bgDim = Number($('bgDimRange').value) || 55; saveRoomOnly(); renderBackground(); $('bgModal').classList.add('hidden'); $('bgModal').classList.remove('flex'); };
-      $('bgClearBtn').onclick = () => { $('bgUrlInput').value = ''; roomData.sceneBg = ''; saveRoomOnly(); renderBackground(); };
-
-      $('openBgmModalBtn').onclick = () => { $('bgmModal').classList.remove('hidden'); $('bgmModal').classList.add('flex'); };
-      $('closeBgmModalBtn').onclick = () => { $('bgmModal').classList.add('hidden'); $('bgmModal').classList.remove('flex'); };
+      $('memoAddTemplateBtn').onclick = () => {
+        const ta = $('memoTextarea');
+        const tpl = `${ta.value ? '\n\n' : ''}[스킬명]\n- 판정 스텟: \n- 효과/데미지: \n- 쿨타임/소모: \n- 설명: `;
+        ta.value += tpl;
+        persistActiveMemoText(ta.value);
+        ta.focus();
+      };
+      $('memoCopyBtn').onclick = () => {
+        const ta = $('memoTextarea');
+        ta.select();
+        try { document.execCommand('copy'); toast('메모를 복사했습니다.', 'success'); } catch (e) { toast('복사에 실패했습니다.', 'warn'); }
+      };
+      $('memoClearBtn').onclick = () => {
+        const ta = $('memoTextarea');
+        if (!ta.value) return;
+        lastClearedMemoBackup = ta.value;
+        ta.value = '';
+        persistActiveMemoText('');
+        $('memoUndoClearBtn').classList.remove('hidden');
+        toast('메모를 비웠습니다. [되돌리기]로 복구할 수 있습니다.', 'info');
+      };
+      $('memoUndoClearBtn').onclick = () => {
+        if (lastClearedMemoBackup === null) return;
+        $('memoTextarea').value = lastClearedMemoBackup;
+        persistActiveMemoText(lastClearedMemoBackup);
+        lastClearedMemoBackup = null;
+        $('memoUndoClearBtn').classList.add('hidden');
+        toast('메모를 복구했습니다.', 'success');
+      };
 
       // 초기 로드
       loadAllPersonalRepos();
