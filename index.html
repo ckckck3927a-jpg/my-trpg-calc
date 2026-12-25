@@ -616,6 +616,52 @@
       <div id="activeStatusList" class="flex flex-wrap gap-1.5"></div>
     </section>
 
+    <!-- 보호막 부여 바 (일정치 고정 / 주사위 굴림) -->
+    <section class="bg-slate-900 border border-sky-500/30 rounded-2xl p-4 space-y-3 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 shrink-0">SHIELD</span>
+          <span class="text-sm font-extrabold text-white">보호막 부여</span>
+          <span class="text-[11px] text-slate-400">피격 시 보호막이 먼저 차감됩니다.</span>
+        </div>
+        <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800 gap-1 text-xs">
+          <button id="shieldModeFixedBtn" type="button" class="px-3 py-1 rounded-lg font-extrabold bg-sky-600 text-white transition">일정치 부여</button>
+          <button id="shieldModeDiceBtn" type="button" class="px-3 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition">주사위 굴림</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 bg-slate-950/60 border border-slate-800 rounded-xl p-2.5 text-xs">
+        <select id="shieldTargetSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-white outline-none"></select>
+
+        <!-- 일정치(고정) 입력 -->
+        <div id="shieldFixedWrap" class="flex items-center gap-1.5">
+          <label for="shieldFixedAmtInput" class="text-[11px] font-bold text-sky-300">보호막 수치</label>
+          <input id="shieldFixedAmtInput" type="number" min="1" value="15" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-sky-200 text-right outline-none" />
+        </div>
+
+        <!-- 주사위 굴림 입력 -->
+        <div id="shieldDiceWrap" class="hidden flex flex-wrap items-center gap-1.5">
+          <input id="shieldDiceCountInput" type="number" min="1" max="50" value="1" class="w-12 bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1.5 text-xs font-mono font-bold text-sky-200 text-center outline-none" />
+          <span class="text-xs font-mono text-slate-400">×</span>
+          <select id="shieldDiceSidesSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-sky-300 outline-none">
+            <option value="4">d4</option>
+            <option value="6" selected>d6</option>
+            <option value="8">d8</option>
+            <option value="10">d10</option>
+            <option value="12">d12</option>
+            <option value="15">d15</option>
+            <option value="20">d20</option>
+            <option value="100">d100</option>
+          </select>
+          <span class="text-[11px] text-slate-400">+</span>
+          <input id="shieldDiceBonusInput" type="number" min="0" value="0" class="w-14 bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1.5 text-xs font-mono text-cyan-200 text-center outline-none" />
+        </div>
+
+        <button id="applyShieldBtn" type="button" class="ml-auto px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold">+ 보호막 부여</button>
+        <button id="clearShieldBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 border border-slate-700 text-[11px] font-bold text-rose-300">해제</button>
+      </div>
+    </section>
+
     <!-- 상단 배너형 배경 사진 섹션 -->
     <section id="sceneBgSection" class="hidden bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
       <div class="relative w-full flex items-center justify-center bg-slate-950/60">
@@ -1765,6 +1811,7 @@
             name: '',
             maxHp: 0,
             curHp: 0,
+            shield: 0,
             avatar: '',
             memo: '',
             stats: [
@@ -1971,6 +2018,7 @@
           roomData.boss = def.boss;
         } else {
           roomData.boss = { ...def.boss, ...roomData.boss };
+          roomData.boss.shield = Math.max(0, Number(roomData.boss.shield) || 0);
           if (!Array.isArray(roomData.boss.stats) || !roomData.boss.stats.length) {
             roomData.boss.stats = JSON.parse(JSON.stringify(def.boss.stats));
           }
@@ -1990,6 +2038,7 @@
         characters.forEach((c) => {
           c.maxHp = Math.max(1, Number(c.maxHp) || 100);
           c.curHp = Math.max(0, Math.min(c.maxHp, Number(c.curHp ?? c.maxHp)));
+          c.shield = Math.max(0, Number(c.shield) || 0);
           if (typeof c.memo !== 'string') c.memo = '';
           if (!Array.isArray(c.stats)) {
             c.stats = [
@@ -1998,6 +2047,69 @@
             ];
           }
         });
+      }
+
+      // ===== 보호막 차감 & 적용 공통 헬퍼 =====
+      let shieldMode = 'fixed';
+
+      function applyDamageWithShield(target, dmg) {
+        const rawDmg = Math.max(0, Math.round(Number(dmg) || 0));
+        let shield = Math.max(0, Number(target.shield) || 0);
+        const curHp = Math.max(0, Number(target.curHp ?? target.maxHp) || 0);
+        let absorbed = 0;
+        let remainDmg = rawDmg;
+        if (shield > 0 && remainDmg > 0) {
+          absorbed = Math.min(shield, remainDmg);
+          shield -= absorbed;
+          remainDmg -= absorbed;
+          target.shield = shield;
+        }
+        const nextHp = Math.max(0, curHp - remainDmg);
+        target.curHp = nextHp;
+        return { absorbed, remainDmg, beforeHp: curHp, afterHp: nextHp, shieldLeft: shield };
+      }
+
+      function renderShieldTargetOptions() {
+        const sel = $('shieldTargetSelect');
+        if (!sel) return;
+        const prev = sel.value;
+        const opts = [`<option value="BOSS">[BOSS] ${roomData.boss.name || '보스'}</option>`]
+          .concat(characters.map((c) => `<option value="char:${c.id}">[플레이어] ${c.name} (보호막 ${Math.max(0, Number(c.shield) || 0)})</option>`))
+          .concat((roomData.summons || []).map((s) => `<option value="sum:${s.id}">[소환수] ${s.name} (보호막 ${Math.max(0, Number(s.shield) || 0)})</option>`));
+        sel.innerHTML = opts.join('');
+        if (prev && Array.from(sel.options).some((o) => o.value === prev)) sel.value = prev;
+      }
+
+      function setShieldMode(nextMode) {
+        shieldMode = nextMode === 'dice' ? 'dice' : 'fixed';
+        const fBtn = $('shieldModeFixedBtn');
+        const dBtn = $('shieldModeDiceBtn');
+        const fWrap = $('shieldFixedWrap');
+        const dWrap = $('shieldDiceWrap');
+        if (fBtn && dBtn) {
+          fBtn.className = shieldMode === 'fixed'
+            ? 'px-3 py-1 rounded-lg font-extrabold bg-sky-600 text-white transition'
+            : 'px-3 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition';
+          dBtn.className = shieldMode === 'dice'
+            ? 'px-3 py-1 rounded-lg font-extrabold bg-sky-600 text-white transition'
+            : 'px-3 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition';
+        }
+        if (fWrap) fWrap.classList.toggle('hidden', shieldMode !== 'fixed');
+        if (dWrap) dWrap.classList.toggle('hidden', shieldMode !== 'dice');
+      }
+
+      function resolveShieldTarget() {
+        const raw = ($('shieldTargetSelect') && $('shieldTargetSelect').value) || 'BOSS';
+        if (raw === 'BOSS') return { kind: 'boss', ref: roomData.boss, name: `[BOSS] ${roomData.boss.name || '보스'}` };
+        const [kind, id] = raw.split(':');
+        if (kind === 'sum') {
+          const s = (roomData.summons || []).find((x) => x.id === id);
+          if (s) return { kind: 'sum', ref: s, name: `[소환수] ${s.name || '소환수'}` };
+        } else {
+          const c = characters.find((x) => x.id === id);
+          if (c) return { kind: 'char', ref: c, name: c.name };
+        }
+        return null;
       }
 
       function saveRoomOnly() {
@@ -2439,7 +2551,10 @@
         const bar = $('bossHpBar');
         bar.style.width = pct + '%';
         bar.className = `h-full transition-all duration-300 ${!hasBoss || pct === 0 ? 'bg-slate-700' : pct <= 25 ? 'bg-rose-500' : pct <= 55 ? 'bg-amber-400' : 'bg-emerald-500'}`;
-        $('bossHpText').textContent = maxHp > 0 ? `${curHp} / ${maxHp} (${pct}%)` : '보스 HP 미설정';
+        const bossShield = Math.max(0, Number(b.shield) || 0);
+        $('bossHpText').textContent = maxHp > 0
+          ? `${curHp} / ${maxHp} (${pct}%)${bossShield > 0 ? ` · 보호막 +${bossShield}` : ''}`
+          : '보스 HP 미설정';
         $('bossUndoBtn').disabled = roomData.lastBossHp === null;
       }
 
@@ -2562,7 +2677,7 @@
                     ${statSummary ? `<div class="text-[10px] text-teal-300 truncate">${statSummary}</div>` : ''}
                   </div>
                 </div>
-                <span class="font-mono text-teal-300 shrink-0">${curHp}/${maxHp}</span>
+                <span class="font-mono text-teal-300 shrink-0">${curHp}/${maxHp}${Number(s.shield) > 0 ? ` <span class="text-sky-300">+${Number(s.shield)}</span>` : ''}</span>
               </div>
               <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden">
                 <div class="h-full bg-teal-500 transition-all" style="width:${pct}%"></div>
@@ -3156,7 +3271,7 @@
                   ${isDead ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-500/40 font-extrabold shrink-0">행동불가</span>` : ''}
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="font-mono ${isDead ? 'text-rose-400 font-extrabold' : 'text-rose-300'}">${curHp} / ${maxHp}</span>
+                  <span class="font-mono ${isDead ? 'text-rose-400 font-extrabold' : 'text-rose-300'}">${curHp} / ${maxHp}${Number(c.shield) > 0 ? ` <span class="text-sky-300 font-extrabold">+${Number(c.shield)}</span>` : ''}</span>
                   ${mode === 'gm' ? `<button type="button" data-gm-kick="${c.id}" title="방에서 캐릭터 제외" class="text-slate-500 hover:text-rose-400 text-xs font-bold px-1">×</button>` : ''}
                 </div>
               </div>
@@ -4328,6 +4443,7 @@
         renderMonsters();
         renderSummons();
         renderActiveStatuses();
+        renderShieldTargetOptions();
         renderBossAtkTargetOptions();
         renderBackground();
         renderPlayerBgmBar();
@@ -4451,9 +4567,17 @@
           const isSum = entry.kind === 'sum';
           const maxHp = Math.max(1, Number(obj.maxHp) || (isSum ? 60 : 100));
           const before = Number(obj.curHp ?? maxHp);
-          obj.curHp = Math.max(0, before - totalDmg);
-          const knockedOut = before > 0 && obj.curHp <= 0;
-          return { name: obj.name || (isSum ? '소환수' : '캐릭터'), isSum, maxHp, before, after: obj.curHp, knockedOut };
+          const dmgRes = applyDamageWithShield(obj, totalDmg);
+          const knockedOut = before > 0 && dmgRes.afterHp <= 0;
+          return {
+            name: obj.name || (isSum ? '소환수' : '캐릭터'),
+            isSum,
+            maxHp,
+            before,
+            after: dmgRes.afterHp,
+            absorbed: dmgRes.absorbed,
+            knockedOut
+          };
         };
 
         if (bossAtkTargetMode === 'select') {
@@ -4471,35 +4595,38 @@
 
           const res = applyOneHit(pickedEntry);
           const label = res.isSum ? `[소환수] ${res.name}` : res.name;
+          const shNote = res.absorbed > 0 ? ` (보호막 흡수 ${res.absorbed})` : '';
           const koText = res.knockedOut ? (res.isSum ? ' (해제/처치!)' : ' (행동불가!)') : '';
-          $('bossAtkResultText').textContent = `선택 공격 [${label}] → -${totalDmg} 피해${koText} (${dmgFormula})`;
+          $('bossAtkResultText').textContent = `선택 공격 [${label}] → -${totalDmg} 피해${shNote}${koText} (${dmgFormula})`;
           roomData.logs.unshift({
             cancelled: res.knockedOut,
-            title: `[보스 선택공격] ${bossTitle} · ${atkName} → ${label} (-${totalDmg})${koText}`,
+            title: `[보스 선택공격] ${bossTitle} · ${atkName} → ${label} (-${totalDmg})${shNote}${koText}`,
             formula: `${dmgFormula} | ${label} HP ${res.before} → ${res.after}/${res.maxHp}`,
             time
           });
-          toast(`${label}에게 ${totalDmg} 피해!${koText}`, 'danger');
+          toast(`${label}에게 ${totalDmg} 피해!${shNote}${koText}`, 'danger');
         } else if (bossAtkTargetMode === 'random') {
           const pickedEntry = alivePool[Math.floor(Math.random() * alivePool.length)];
           const res = applyOneHit(pickedEntry);
           const label = res.isSum ? `[소환수] ${res.name}` : res.name;
+          const shNote = res.absorbed > 0 ? ` (보호막 흡수 ${res.absorbed})` : '';
           const koText = res.knockedOut ? (res.isSum ? ' (해제/처치!)' : ' (행동불가!)') : '';
-          $('bossAtkResultText').textContent = `랜덤 1명 [${label}] → -${totalDmg} 피해${koText} (${dmgFormula})`;
+          $('bossAtkResultText').textContent = `랜덤 1명 [${label}] → -${totalDmg} 피해${shNote}${koText} (${dmgFormula})`;
           roomData.logs.unshift({
             cancelled: res.knockedOut,
-            title: `[보스 랜덤공격] ${bossTitle} · ${atkName} → ${label} (-${totalDmg})${koText}`,
+            title: `[보스 랜덤공격] ${bossTitle} · ${atkName} → ${label} (-${totalDmg})${shNote}${koText}`,
             formula: `${dmgFormula} | ${label} HP ${res.before} → ${res.after}/${res.maxHp}`,
             time
           });
-          toast(`${label}에게 ${totalDmg} 피해!${koText}`, 'danger');
+          toast(`${label}에게 ${totalDmg} 피해!${shNote}${koText}`, 'danger');
         } else {
           const newlyDown = [];
           const hitDetails = alivePool.map((entry) => {
             const res = applyOneHit(entry);
             const label = res.isSum ? `[소환수]${res.name}` : res.name;
             if (res.knockedOut) newlyDown.push(label);
-            return `${label}(${res.before}→${res.after}${res.after <= 0 ? (res.isSum ? '·해제' : '·행동불가') : ''})`;
+            const shTag = res.absorbed > 0 ? `·보호막-${res.absorbed}` : '';
+            return `${label}(${res.before}→${res.after}${shTag}${res.after <= 0 ? (res.isSum ? '·해제' : '·행동불가') : ''})`;
           });
 
           const downSuffix = newlyDown.length ? ` [쓰러짐: ${newlyDown.join(', ')}]` : '';
@@ -4822,6 +4949,57 @@
         saveRoomOnly();
         renderActiveStatuses();
         toast(`'${name}' 상태를 부여했습니다.`, 'success');
+      };
+
+      // 보호막 부여 이벤트 (일정치 고정 / 주사위 굴림)
+      $('shieldModeFixedBtn').onclick = () => setShieldMode('fixed');
+      $('shieldModeDiceBtn').onclick = () => setShieldMode('dice');
+      $('applyShieldBtn').onclick = () => {
+        const target = resolveShieldTarget();
+        if (!target) return toast('보호막을 부여할 대상을 선택해 주세요.', 'warn');
+        let amt = 0;
+        let detail = '';
+        if (shieldMode === 'fixed') {
+          amt = Math.max(1, Number($('shieldFixedAmtInput').value) || 0);
+          detail = `일정치 +${amt}`;
+        } else {
+          const count = Math.max(1, Math.min(50, Number($('shieldDiceCountInput').value) || 1));
+          const sides = Math.max(2, Number($('shieldDiceSidesSelect').value) || 6);
+          const bonus = Math.max(0, Number($('shieldDiceBonusInput').value) || 0);
+          const rolls = [];
+          let sum = 0;
+          for (let i = 0; i < count; i += 1) {
+            const r = Math.floor(Math.random() * sides) + 1;
+            rolls.push(r);
+            sum += r;
+          }
+          amt = Math.max(1, sum + bonus);
+          detail = `${count}d${sides}[${rolls.join(', ')}]${bonus > 0 ? `+${bonus}` : ''} = +${amt}`;
+        }
+        target.ref.shield = Math.max(0, (Number(target.ref.shield) || 0) + amt);
+        roomData.logs.unshift({
+          cancelled: false,
+          title: `[보호막 부여] ${target.name} → 보호막 +${amt} (현재 ${target.ref.shield})`,
+          formula: `${getCurrentSenderName()} · ${detail}`,
+          time: formatTime()
+        });
+        saveBoth();
+        renderAll();
+        toast(`${target.name}에게 보호막 +${amt} 부여! (현재 ${target.ref.shield})`, 'success');
+      };
+      $('clearShieldBtn').onclick = () => {
+        const target = resolveShieldTarget();
+        if (!target) return;
+        target.ref.shield = 0;
+        roomData.logs.unshift({
+          cancelled: false,
+          title: `[보호막 해제] ${target.name} 보호막 0`,
+          formula: `${getCurrentSenderName()}님이 보호막을 해제했습니다.`,
+          time: formatTime()
+        });
+        saveBoth();
+        renderAll();
+        toast(`${target.name}의 보호막을 해제했습니다.`, 'info');
       };
       $('quickAddMonsterBtn').onclick = () => {
         if (mode !== 'gm') return;
