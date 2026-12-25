@@ -678,6 +678,7 @@
         </div>
         <div class="flex items-center gap-1.5">
           <button id="toggleTurnSoundBtn" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-[11px] font-bold transition">턴 알림음 ON</button>
+          <button id="toggleCustomTurnBtn" type="button" class="gm-only hidden px-2.5 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-200 text-[11px] font-bold">턴 순서 편집</button>
           <button id="resetTurnBtn" type="button" class="gm-only hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-bold">1턴으로</button>
           <button id="manualEndTurnBtn" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold shadow transition disabled:opacity-40 disabled:cursor-not-allowed">
             턴 종료 (다음 차례)
@@ -685,6 +686,14 @@
         </div>
       </div>
       <div id="turnOrderBar" class="flex flex-wrap gap-2"></div>
+      <!-- GM 전용 수동 턴 순서 편집 패널 -->
+      <div id="turnOrderGmPanel" class="gm-only hidden pt-2 border-t border-slate-800/80 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span class="font-bold text-purple-300">GM 수동 턴 순서 설정 (▲/▼ 이동 · 즉시 차례 지정)</span>
+          <button id="resetTurnOrderAutoBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-bold">민첩순으로 초기화</button>
+        </div>
+        <div id="turnOrderGmList" class="space-y-1.5"></div>
+      </div>
     </section>
 
     <!-- 플레이어 체력 바 -->
@@ -1830,6 +1839,7 @@
           bgmYtTitle: '',
           sharedMemo: '',
           turnIndex: 0,
+          customTurnOrder: [],
           lastBossHp: null,
           logs: [],
           chats: []
@@ -2029,6 +2039,7 @@
         if (!Array.isArray(roomData.monsters)) roomData.monsters = [];
         if (!Array.isArray(roomData.summons)) roomData.summons = [];
         if (!Array.isArray(roomData.activeStatuses)) roomData.activeStatuses = [];
+        if (!Array.isArray(roomData.customTurnOrder)) roomData.customTurnOrder = [];
         if (typeof roomData.sharedMemo !== 'string') roomData.sharedMemo = '';
         if (!Array.isArray(roomData.logs)) roomData.logs = [];
         if (!Array.isArray(roomData.chats)) roomData.chats = [];
@@ -2878,7 +2889,19 @@
             isMine: mode === 'gm'
           });
         }
-        list.sort((a, b) => b.agi - a.agi);
+        const custom = Array.isArray(roomData.customTurnOrder) ? roomData.customTurnOrder : [];
+        if (custom.length > 0) {
+          list.sort((a, b) => {
+            const ia = custom.indexOf(a.id);
+            const ib = custom.indexOf(b.id);
+            if (ia !== -1 && ib !== -1) return ia - ib;
+            if (ia !== -1) return -1;
+            if (ib !== -1) return 1;
+            return b.agi - a.agi;
+          });
+        } else {
+          list.sort((a, b) => b.agi - a.agi);
+        }
         return list;
       }
 
@@ -3167,6 +3190,60 @@
 
         renderActionLockState();
         checkTurnNotification(list, curIdx);
+        renderTurnOrderGmList(list, curIdx);
+      }
+
+      function renderTurnOrderGmList(list, curIdx) {
+        const wrap = $('turnOrderGmList');
+        if (!wrap || mode !== 'gm') return;
+        if (!list.length) {
+          wrap.innerHTML = `<div class="text-[11px] text-slate-500">순서를 편집할 대상이 없습니다.</div>`;
+          return;
+        }
+        wrap.innerHTML = list.map((item, i) => `
+          <div class="flex items-center justify-between gap-2 bg-slate-950/70 border ${i === curIdx ? 'border-purple-400/60' : 'border-slate-800'} rounded-xl px-2.5 py-1.5 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-mono text-[11px] font-bold text-slate-400 w-5 text-center">${i + 1}</span>
+              <span class="font-bold truncate ${item.isBoss ? 'text-purple-300' : 'text-white'}">${item.isBoss ? '[BOSS] ' : ''}${item.name}</span>
+              <span class="text-[10px] font-mono text-slate-400">(민첩 ${item.agi})</span>
+              ${item.isDead ? `<span class="text-[10px] text-rose-400 font-bold">행동불가</span>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-turn-move="up" data-turn-idx="${i}" ${i === 0 ? 'disabled' : ''} class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200 disabled:opacity-30">▲</button>
+              <button type="button" data-turn-move="down" data-turn-idx="${i}" ${i === list.length - 1 ? 'disabled' : ''} class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200 disabled:opacity-30">▼</button>
+              <button type="button" data-turn-set="${i}" class="px-2 py-0.5 rounded ${i === curIdx ? 'bg-purple-600 text-white' : 'bg-slate-800 hover:bg-purple-500/30 border border-slate-700 text-purple-200'} text-[10px] font-bold">이 차례로</button>
+            </div>
+          </div>
+        `).join('');
+
+        wrap.querySelectorAll('[data-turn-move]').forEach((btn) => {
+          btn.onclick = () => {
+            if (mode !== 'gm') return;
+            const idx = Number(btn.dataset.turnIdx);
+            const dir = btn.dataset.turnMove === 'up' ? -1 : 1;
+            const nextIdx = idx + dir;
+            const ids = list.map((x) => x.id);
+            if (nextIdx < 0 || nextIdx >= ids.length) return;
+            const tmp = ids[idx];
+            ids[idx] = ids[nextIdx];
+            ids[nextIdx] = tmp;
+            roomData.customTurnOrder = ids;
+            saveRoomOnly();
+            renderTurnOrder();
+          };
+        });
+        wrap.querySelectorAll('[data-turn-set]').forEach((btn) => {
+          btn.onclick = () => {
+            if (mode !== 'gm') return;
+            const targetIdx = Number(btn.dataset.turnSet);
+            roomData.turnIndex = targetIdx;
+            lastNotifiedTurnSig = '';
+            saveRoomOnly();
+            renderTurnOrder();
+            const picked = list[targetIdx];
+            if (picked) toast(`현재 차례를 '${picked.name}'(으)로 지정했습니다.`, 'info');
+          };
+        });
       }
 
       function manualEndTurn() {
@@ -3208,6 +3285,7 @@
 
       function renderPartyHp() {
         const wrap = $('partyHpBarList');
+        if (!wrap) return;
         if (!characters.length) {
           wrap.innerHTML = `<div class="col-span-full text-xs text-slate-500 py-2">등록된 플레이어 캐릭터가 없습니다.</div>`;
           return;
@@ -3218,6 +3296,7 @@
         wrap.innerHTML = characters.map((c) => {
           const maxHp = Math.max(1, Number(c.maxHp) || 100);
           const curHp = Math.max(0, Math.min(maxHp, Number(c.curHp ?? maxHp)));
+          const shield = Math.max(0, Number(c.shield) || 0);
           const isDead = curHp <= 0;
           const pct = Math.round((curHp / maxHp) * 100);
           const isMine = isMyChar(c);
@@ -3271,7 +3350,7 @@
                   ${isDead ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-500/40 font-extrabold shrink-0">행동불가</span>` : ''}
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="font-mono ${isDead ? 'text-rose-400 font-extrabold' : 'text-rose-300'}">${curHp} / ${maxHp}${Number(c.shield) > 0 ? ` <span class="text-sky-300 font-extrabold">+${Number(c.shield)}</span>` : ''}</span>
+                  <span class="font-mono ${isDead ? 'text-rose-400 font-extrabold' : 'text-rose-300'}">${curHp} / ${maxHp}${shield > 0 ? ` <span class="text-sky-300">+${shield}</span>` : ''}</span>
                   ${mode === 'gm' ? `<button type="button" data-gm-kick="${c.id}" title="방에서 캐릭터 제외" class="text-slate-500 hover:text-rose-400 text-xs font-bold px-1">×</button>` : ''}
                 </div>
               </div>
@@ -3365,17 +3444,27 @@
             if (!amt) return;
             const maxHp = Math.max(1, Number(ch.maxHp) || 100);
             const before = ch.curHp ?? maxHp;
-            ch.curHp = Math.max(0, Math.min(maxHp, before + sign * amt));
-            const becameDead = before > 0 && ch.curHp <= 0;
-            roomData.logs.unshift({
-              cancelled: becameDead,
-              title: `[체력 변경] ${ch.name} ${sign < 0 ? `-${amt}` : `+${amt}`}${becameDead ? ' (행동불가!)' : ''}`,
-              formula: `HP ${before} → ${ch.curHp} / ${maxHp}`,
-              time: formatTime()
-            });
-            if (becameDead) {
-              toast(`${ch.name} 캐릭터가 행동불가(HP 0) 상태가 되었습니다!`, 'danger');
-              autoSkipIncapacitatedTurn(`${ch.name}의 HP가 0이 되어 자동으로 턴이 넘어갔습니다.`);
+            if (sign < 0) {
+              const res = applyDamageWithShield(ch, amt);
+              const becameDead = before > 0 && res.afterHp <= 0;
+              roomData.logs.unshift({
+                cancelled: becameDead,
+                title: `[체력 변경] ${ch.name} -${amt}${res.absorbed > 0 ? ` (보호막 흡수 ${res.absorbed})` : ''}${becameDead ? ' (행동불가!)' : ''}`,
+                formula: `HP ${before} → ${res.afterHp} / ${maxHp}`,
+                time: formatTime()
+              });
+              if (becameDead) {
+                toast(`${ch.name} 캐릭터가 행동불가(HP 0) 상태가 되었습니다!`, 'danger');
+                autoSkipIncapacitatedTurn(`${ch.name}의 HP가 0이 되어 자동으로 턴이 넘어갔습니다.`);
+              }
+            } else {
+              ch.curHp = Math.max(0, Math.min(maxHp, before + amt));
+              roomData.logs.unshift({
+                cancelled: false,
+                title: `[체력 변경] ${ch.name} +${amt}`,
+                formula: `HP ${before} → ${ch.curHp} / ${maxHp}`,
+                time: formatTime()
+              });
             }
             saveBoth();
             renderAll();
@@ -5127,51 +5216,24 @@
         renderTurnOrder();
         toast('1턴(첫 순서)으로 초기화했습니다.', 'info');
       };
-
-      // 보스 패널 GM 조작
-      $('bossNameInput').oninput = (e) => {
-        roomData.boss.name = e.target.value;
-        saveRoomOnly();
-        renderTurnOrder();
-        renderCombatSelectors();
-      };
-      $('bossCurHpInput').onchange = (e) => {
-        roomData.lastBossHp = roomData.boss.curHp;
-        roomData.boss.curHp = Math.max(0, Math.min(roomData.boss.maxHp, Number(e.target.value) || 0));
-        saveRoomOnly();
-        renderBoss();
-      };
-      $('bossMaxHpInput').onchange = (e) => {
-        roomData.boss.maxHp = Math.max(1, Number(e.target.value) || 1);
-        if (roomData.boss.curHp > roomData.boss.maxHp) roomData.boss.curHp = roomData.boss.maxHp;
-        saveRoomOnly();
-        renderBoss();
-      };
-      document.querySelectorAll('[data-boss-delta]').forEach((btn) => {
-        btn.onclick = () => {
-          const d = Number(btn.dataset.bossDelta) || 0;
-          roomData.lastBossHp = roomData.boss.curHp;
-          roomData.boss.curHp = Math.max(0, Math.min(roomData.boss.maxHp, (Number(roomData.boss.curHp) || 0) + d));
-          saveRoomOnly();
-          renderBoss();
+      if ($('toggleCustomTurnBtn')) {
+        $('toggleCustomTurnBtn').onclick = () => {
+          if (mode !== 'gm') return;
+          $('turnOrderGmPanel').classList.toggle('hidden');
+          renderTurnOrder();
         };
-      });
-      $('bossResetHpBtn').onclick = () => {
-        roomData.lastBossHp = roomData.boss.curHp;
-        roomData.boss.curHp = roomData.boss.maxHp;
-        saveRoomOnly();
-        renderBoss();
-        toast('보스 체력을 최대치로 초기화했습니다.', 'info');
-      };
-      $('bossUndoBtn').onclick = () => {
-        if (roomData.lastBossHp !== null) {
-          roomData.boss.curHp = roomData.lastBossHp;
-          roomData.lastBossHp = null;
+      }
+      if ($('resetTurnOrderAutoBtn')) {
+        $('resetTurnOrderAutoBtn').onclick = () => {
+          if (mode !== 'gm') return;
+          roomData.customTurnOrder = [];
+          roomData.turnIndex = 0;
+          lastNotifiedTurnSig = '';
           saveRoomOnly();
-          renderBoss();
-          toast('보스 체력을 직전 상태로 되돌렸습니다.', 'info');
-        }
-      };
+          renderTurnOrder();
+          toast('턴 순서를 민첩순 자동 정렬로 되돌렸습니다.', 'info');
+        };
+      }
 
       // GM 보스 공격 이벤트
       $('bossAtkTargetRandomBtn').onclick = () => setBossAtkTargetMode('random');
