@@ -2445,6 +2445,7 @@
         toast('기본 테마로 초기화되었습니다.', 'info');
       };
       $('openRepoBtn').onclick = openRepoModal; $('quickAddCharBtn').onclick = openRepoModal;
+      if ($('startOpenRepoBtn')) $('startOpenRepoBtn').onclick = openRepoModal;
       $('closeRepoBtn').onclick = () => { $('repoModal').classList.add('hidden'); $('repoModal').classList.remove('flex'); };
       $('modalCreateCharBtn').onclick = () => {
         $('charSelectModal').classList.add('hidden');
