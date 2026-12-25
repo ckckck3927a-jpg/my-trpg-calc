@@ -447,6 +447,7 @@
               <button type="button" data-boss-delta="10" class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[11px] font-mono font-bold text-emerald-300">+10</button>
               <button id="bossResetHpBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-cyan-300">HP 초기화</button>
               <button id="bossUndoBtn" type="button" disabled class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[11px] font-bold text-amber-300 disabled:opacity-40">되돌리기</button>
+              <button id="bossClearBtn" type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-[11px] font-bold text-rose-300">보스 삭제</button>
             </div>
           </div>
 
@@ -705,6 +706,28 @@
               <div id="statGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
             </div>
 
+            <!-- 일반 주사위 (숫자만 표시) -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-300">일반 주사위</span>
+                <select id="plainDiceSidesSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono font-bold text-cyan-300 outline-none">
+                  <option value="4">d4</option>
+                  <option value="6" selected>d6</option>
+                  <option value="8">d8</option>
+                  <option value="10">d10</option>
+                  <option value="12">d12</option>
+                  <option value="15">d15</option>
+                  <option value="20">d20</option>
+                  <option value="100">d100</option>
+                  <option value="custom">직접 지정</option>
+                </select>
+                <input id="plainDiceCustomInput" type="number" min="2" max="10000" value="6" placeholder="면수"
+                  class="hidden w-14 bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 text-xs font-mono text-cyan-200 text-center outline-none" />
+                <button id="plainDiceRollBtn" type="button" class="px-3 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold transition">굴리기</button>
+              </div>
+              <span id="plainDiceResultNum" class="text-xl font-mono font-extrabold text-amber-300 pr-1">-</span>
+            </div>
+
             <div class="space-y-2 pt-2 border-t border-slate-800">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <label class="text-xs font-bold text-slate-300">3. 주사위 굴리기 (판정값 0 이하는 실패)</label>
@@ -733,6 +756,29 @@
                 <button id="subEndTurnBtn" type="button" class="sm:w-32 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-extrabold text-xs transition disabled:opacity-40 disabled:cursor-not-allowed">
                   턴 종료
                 </button>
+              </div>
+
+              <!-- 자유 주사위 (턴 제한 없음) -->
+              <div class="pt-2 flex flex-wrap items-center gap-1.5 bg-slate-950/60 border border-slate-800 rounded-xl px-2.5 py-2 text-xs">
+                <span class="text-[11px] font-bold text-slate-300 shrink-0">자유 주사위</span>
+                <input id="freeDiceCountInput" type="number" min="1" max="50" value="1"
+                  class="w-11 bg-slate-900 border border-slate-700 rounded-lg px-1 py-1 font-mono font-bold text-cyan-300 text-center outline-none" />
+                <span class="text-slate-400">×</span>
+                <select id="freeDiceSidesSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 font-mono font-bold text-cyan-300 outline-none">
+                  <option value="4">d4</option>
+                  <option value="6" selected>d6</option>
+                  <option value="8">d8</option>
+                  <option value="10">d10</option>
+                  <option value="12">d12</option>
+                  <option value="15">d15</option>
+                  <option value="20">d20</option>
+                  <option value="100">d100</option>
+                  <option value="custom">직접 지정</option>
+                </select>
+                <input id="freeDiceCustomSidesInput" type="number" min="2" max="10000" value="6" placeholder="면수"
+                  class="hidden w-14 bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 font-mono text-cyan-200 text-center outline-none" />
+                <button id="freeDiceRollBtn" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 text-cyan-300 font-extrabold transition">굴리기</button>
+                <span id="freeDiceResultText" class="ml-auto text-[11px] font-mono font-bold text-amber-300 truncate max-w-[140px]">대기</span>
               </div>
             </div>
 
@@ -796,14 +842,19 @@
                 <button type="button" data-calc-key="+" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300">+</button>
               </div>
 
+              <div class="flex flex-wrap items-center gap-2 bg-slate-950/70 border border-slate-800 rounded-xl p-2">
+                <span class="text-[11px] font-bold text-slate-400 shrink-0">대상 보스/몬스터:</span>
+                <select id="calcTargetEnemySelect" class="flex-1 min-w-[140px] bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-white outline-none"></select>
+              </div>
+
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
                 <button id="calcApplyBossDmgBtn" type="button"
                   class="py-2 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-extrabold text-rose-200 transition disabled:opacity-40 disabled:cursor-not-allowed">
-                  보스 피해 적용 (-HP)
+                  적 피해 적용 (-HP)
                 </button>
                 <button id="calcApplyBossHealBtn" type="button"
                   class="py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-extrabold text-emerald-200 transition disabled:opacity-40 disabled:cursor-not-allowed">
-                  보스 회복 적용 (+HP)
+                  적 회복 적용 (+HP)
                 </button>
                 <button id="calcSendLogBtn" type="button"
                   class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-cyan-200 transition disabled:opacity-40 disabled:cursor-not-allowed">
@@ -1692,6 +1743,7 @@
       let roomData = defaultRoomData();
       let characters = [];
       let unsubRoom = null, unsubChars = null, unsubRoomList = null;
+      let subscribedRoomCode = null;
       let isRemoteUpdate = false;
 
       const getCurrentRoomName = () => {
@@ -1795,11 +1847,20 @@
         }
       }
 
-      function subscribeRoomCloud() {
+      function subscribeRoomCloud(force = false) {
         const c = window.__TRPG_CLOUD__;
-        if (unsubRoom) { unsubRoom(); unsubRoom = null; }
-        if (unsubChars) { unsubChars(); unsubChars = null; }
         if (!c || !c.ready || !c.db) { updateSyncBadge('local'); return; }
+        if (!force && subscribedRoomCode === roomCode && unsubRoom && unsubChars) {
+          updateSyncBadge('live');
+          return;
+        }
+        const prevRoomUnsub = unsubRoom;
+        const prevCharsUnsub = unsubChars;
+        unsubRoom = null;
+        unsubChars = null;
+        subscribedRoomCode = roomCode;
+        if (prevRoomUnsub) { try { prevRoomUnsub(); } catch (e) {} }
+        if (prevCharsUnsub) { try { prevCharsUnsub(); } catch (e) {} }
         updateSyncBadge('live');
         if (c.user && c.user.uid) cloudUserId = c.user.uid;
 
@@ -1833,9 +1894,16 @@
 
       window.addEventListener('trpg-cloud-ready', () => { subscribeGlobalCloud(); subscribeRoomCloud(); });
       window.addEventListener('trpg-cloud-error', () => updateSyncBadge('local'));
+      window.addEventListener('unhandledrejection', (ev) => {
+        const msg = ev && ev.reason && (ev.reason.message || String(ev.reason));
+        if (msg && msg.includes('INTERNAL ASSERTION FAILED') && msg.includes('ca9')) {
+          ev.preventDefault();
+        }
+      });
 
       function toast(msg, tone = 'info') {
         const el = $('toast'), box = $('toastBox');
+        if (!el || !box) return;
         const colors = { info: 'bg-slate-900 border-cyan-500/50 text-cyan-200', success: 'bg-emerald-950 border-emerald-500/50 text-emerald-200', danger: 'bg-rose-950 border-rose-500/50 text-rose-200', warn: 'bg-amber-950 border-amber-500/50 text-amber-200' };
         box.className = `px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl backdrop-blur-md ${colors[tone] || colors.info}`;
         box.textContent = msg;
@@ -1846,12 +1914,14 @@
       }
 
       const formatTime = () => new Date().toLocaleTimeString('ko-KR', { hour12: false, hour: '2-digit', minute: '2-digit' });
+
       function setSafeImgSrc(imgEl, url, fallbackUrl) {
         if (!imgEl) return;
         const fb = fallbackUrl || EMPTY_IMG;
         imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = fb; };
         imgEl.src = (url && String(url).trim()) ? String(url).trim() : fb;
       }
+
       function compressImage(file, maxW = 1280, cb) {
         const reader = new FileReader();
         reader.onload = () => {
@@ -1871,7 +1941,6 @@
         reader.readAsDataURL(file);
       }
 
-      // 보호막 우선 차감 피해 헬퍼
       function applyDamageWithShield(entity, rawDmg) {
         const dmg = Math.max(0, Math.round(Number(rawDmg) || 0));
         const curSh = Math.max(0, Number(entity.shield) || 0);
@@ -1884,7 +1953,6 @@
         return { absorbed, remainDmg, beforeHp, afterHp: entity.curHp, knockedOut: beforeHp > 0 && entity.curHp <= 0 };
       }
 
-      // 상태이상(DoT) 발동 헬퍼
       function triggerStatuses(triggerType, targetIdFilter = null) {
         const active = (roomData.statuses || []).filter((s) => s.trigger === triggerType && (!targetIdFilter || s.targetId === targetIdFilter));
         if (!active.length) return;
@@ -2547,9 +2615,96 @@
       });
       $('bossResetHpBtn').onclick = () => { if (mode !== 'gm') return; roomData.lastBossHp = roomData.boss.curHp; roomData.boss.curHp = roomData.boss.maxHp; saveRoomOnly(); renderBoss(); };
       $('bossUndoBtn').onclick = () => { if (mode !== 'gm' || roomData.lastBossHp === null) return; roomData.boss.curHp = roomData.lastBossHp; roomData.lastBossHp = null; saveRoomOnly(); renderBoss(); };
+      $('bossClearBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        const oldName = (roomData.boss && roomData.boss.name) ? roomData.boss.name : '보스';
+        roomData.boss = defaultRoomData().boss;
+        roomData.lastBossHp = null;
+        roomData.statuses = (roomData.statuses || []).filter((s) => s.targetId !== 'BOSS');
+        roomData.customTurnOrder = (roomData.customTurnOrder || []).filter((id) => id !== 'BOSS');
+        roomData.logs.unshift({ cancelled: false, title: `[보스 제거] ${oldName} 삭제됨`, formula: 'GM 수동 삭제', time: formatTime() });
+        saveRoomOnly();
+        renderAll();
+        toast(`[${oldName}] 보스를 삭제했습니다.`, 'info');
+      };
 
       // 주사위 직접 지정(custom) 면수 토글
       $('diceTypeSelect').onchange = (e) => $('customDiceSidesInput').classList.toggle('hidden', e.target.value !== 'custom');
+      if ($('plainDiceSidesSelect')) $('plainDiceSidesSelect').onchange = (e) => $('plainDiceCustomInput').classList.toggle('hidden', e.target.value !== 'custom');
+      if ($('plainDiceRollBtn')) $('plainDiceRollBtn').onclick = () => {
+        const sVal = $('plainDiceSidesSelect').value;
+        const sides = sVal === 'custom' ? Math.max(2, Number($('plainDiceCustomInput').value) || 6) : (Number(sVal) || 6);
+        const r = Math.floor(Math.random() * sides) + 1;
+        if ($('plainDiceResultNum')) $('plainDiceResultNum').textContent = String(r);
+      };
+      $('freeDiceSidesSelect').onchange = (e) => $('freeDiceCustomSidesInput').classList.toggle('hidden', e.target.value !== 'custom');
+      if ($('freeDiceRollBtn')) $('freeDiceRollBtn').onclick = () => {
+        const cnt = Math.max(1, Math.min(50, Number($('freeDiceCountInput').value) || 1));
+        const sVal = $('freeDiceSidesSelect').value;
+        const sides = sVal === 'custom' ? Math.max(2, Number($('freeDiceCustomSidesInput').value) || 6) : (Number(sVal) || 6);
+        const rolls = [];
+        let total = 0;
+        for (let i = 0; i < cnt; i++) {
+          const r = Math.floor(Math.random() * sides) + 1;
+          rolls.push(r);
+          total += r;
+        }
+        const summary = cnt > 1 ? `${rolls.join('+')}=${total}` : String(total);
+        if ($('freeDiceResultText')) $('freeDiceResultText').textContent = summary;
+        const actor = getSelectedActor();
+        const who = mode === 'gm' ? 'GM' : (actor ? actor.name : (loginNick || '플레이어'));
+        roomData.logs.unshift({
+          cancelled: false,
+          title: `[자유 주사위] ${who} · ${cnt}d${sides} → ${total}`,
+          formula: cnt > 1 ? `눈금: ${rolls.join(', ')}` : `눈금: ${total}`,
+          time: formatTime()
+        });
+        saveRoomOnly();
+        renderLogs();
+      };
+      function getCalcEnemyTarget() {
+        const sel = $('calcTargetEnemySelect');
+        const val = sel ? sel.value : 'BOSS';
+        if (!val || val === 'BOSS') return { kind: 'BOSS', entity: roomData.boss, label: roomData.boss.name || 'BOSS' };
+        if (val.startsWith('EB:')) {
+          const eb = (roomData.extraBosses || []).find((x) => x.id === val.slice(3));
+          if (eb) return { kind: 'EB', entity: eb, label: eb.name };
+        }
+        if (val.startsWith('MON:')) {
+          const mon = (roomData.monsters || []).find((x) => x.id === val.slice(4));
+          if (mon) return { kind: 'MON', entity: mon, label: mon.name };
+        }
+        return { kind: 'BOSS', entity: roomData.boss, label: roomData.boss.name || 'BOSS' };
+      }
+      $('calcApplyBossDmgBtn').onclick = () => {
+        const perm = getTurnPermissionState();
+        if (!perm.canAct) return toast(perm.reason || '자신의 턴에만 적용할 수 있습니다.', 'warn');
+        const val = Math.max(0, Math.round(safeEvalMath($('calcExprInput').value) || 0));
+        if (!val) return toast('적용할 수치를 계산하세요.', 'warn');
+        const target = getCalcEnemyTarget();
+        if (target.kind === 'BOSS') roomData.lastBossHp = roomData.boss.curHp;
+        const res = applyDamageWithShield(target.entity, val);
+        const actor = getSelectedActor();
+        roomData.logs.unshift({ cancelled: false, title: `[피해] ${actor ? actor.name : 'GM'} → ${target.label} (-${val})`, formula: `보호막 흡수 ${res.absorbed} / HP ${res.beforeHp} → ${res.afterHp}`, time: formatTime() });
+        if (target.kind === 'BOSS') triggerStatuses('enemy_hit', 'BOSS');
+        saveRoomOnly();
+        renderAll();
+        toast(`${target.label}에게 ${val} 피해 적용!`, 'danger');
+      };
+      $('calcApplyBossHealBtn').onclick = () => {
+        const perm = getTurnPermissionState();
+        if (!perm.canAct) return toast(perm.reason || '자신의 턴에만 적용할 수 있습니다.', 'warn');
+        const val = Math.max(0, Math.round(safeEvalMath($('calcExprInput').value) || 0));
+        if (!val) return toast('적용할 수치를 계산하세요.', 'warn');
+        const target = getCalcEnemyTarget();
+        if (target.kind === 'BOSS') roomData.lastBossHp = roomData.boss.curHp;
+        const before = Number(target.entity.curHp) || 0;
+        target.entity.curHp = Math.min(Math.max(0, Number(target.entity.maxHp) || 0), before + val);
+        roomData.logs.unshift({ cancelled: false, title: `[회복] ${target.label} (+${val})`, formula: `HP ${before} → ${target.entity.curHp}`, time: formatTime() });
+        saveRoomOnly();
+        renderAll();
+        toast(`${target.label} HP +${val} 회복!`, 'success');
+      };
       $('bossAtkDiceSides').onchange = (e) => {
         $('bossAtkCustomSides').classList.toggle('hidden', e.target.value !== 'custom');
         $('bossAtkDiceCountWrap').classList.toggle('hidden', e.target.value === '0');
@@ -3035,6 +3190,17 @@
           if (activeCharId && [...sel.options].some((o) => o.value === activeCharId)) sel.value = activeCharId;
           else if (sel.options.length && sel.options[0].value) activeCharId = sel.options[0].value;
           else activeCharId = null;
+        }
+
+        const calcEnemySel = $('calcTargetEnemySelect');
+        if (calcEnemySel) {
+          const prevE = calcEnemySel.value;
+          const eOpts = [];
+          if (roomData.boss.name || roomData.boss.maxHp > 0) eOpts.push(`<option value="BOSS">[BOSS] ${roomData.boss.name || '보스'} (${roomData.boss.curHp}/${roomData.boss.maxHp})</option>`);
+          (roomData.extraBosses || []).forEach((eb) => eOpts.push(`<option value="EB:${eb.id}">[추가보스] ${eb.name} (${eb.curHp}/${eb.maxHp})</option>`));
+          (roomData.monsters || []).forEach((mon) => eOpts.push(`<option value="MON:${mon.id}">[몬스터] ${mon.name} (${mon.curHp}/${mon.maxHp})</option>`));
+          calcEnemySel.innerHTML = eOpts.length ? eOpts.join('') : `<option value="BOSS">선택 가능한 적 없음</option>`;
+          if (prevE && [...calcEnemySel.options].some((o) => o.value === prevE)) calcEnemySel.value = prevE;
         }
 
         const calcSel = $('calcTargetCharSelect');
