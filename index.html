@@ -185,6 +185,31 @@
       background-repeat: no-repeat !important;
       background-attachment: fixed !important;
     }
+
+    /* 비주얼 노벨 전용 스타일 (테마/개인배경 간섭 방지) */
+    .vn-dialogue-box {
+      background: linear-gradient(180deg, rgba(8, 12, 26, 0.84) 0%, rgba(4, 7, 18, 0.94) 100%) !important;
+      backdrop-filter: blur(10px);
+    }
+    .vn-stage-text {
+      color: #f8fafc !important;
+    }
+    .vn-stage-muted {
+      color: #cbd5e1 !important;
+    }
+    #vnSection.vn-theater-mode {
+      position: fixed !important;
+      inset: 0.75rem !important;
+      z-index: 63 !important;
+      max-width: 76rem !important;
+      max-height: 95vh !important;
+      margin: auto !important;
+      overflow-y: auto !important;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.88) !important;
+    }
+    #vnSection.vn-theater-mode #vnStageViewport {
+      height: min(68vh, 38rem) !important;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-200 pb-10">
@@ -394,6 +419,9 @@
     </div>
   </div>
 
+  <!-- 비주얼 노벨 극장 모드 암전 배경 -->
+  <div id="vnTheaterBackdrop" class="fixed inset-0 z-[62] hidden bg-black/85 backdrop-blur-sm"></div>
+
   <!-- 2. 메인 앱 쉘 (좌측: 전체 전투 UI / 우측: 최상단 독립 메모장) -->
   <div id="appShell" class="relative z-10 hidden pointer-events-auto max-w-[1800px] mx-auto px-2 sm:px-4 pt-4">
     <div class="flex flex-col xl:flex-row gap-4 items-start">
@@ -410,6 +438,7 @@
             <span id="syncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-400">로컬</span>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
+            <button id="openVnQuickBtn" type="button" class="gm-only hidden px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-violet-500/40 text-xs font-bold text-violet-300">비주얼 노벨 (GM)</button>
             <button id="openLayoutModalBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-indigo-500/40 text-xs font-bold text-indigo-300">레이아웃 편집</button>
             <button id="openBgmModalBtn" type="button" class="gm-only hidden px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-pink-500/40 text-xs font-bold text-pink-300">BGM (GM)</button>
             <button id="openBgModalBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-300">배경 사진</button>
@@ -421,6 +450,209 @@
             <button id="goHomeBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">홈으로</button>
           </div>
         </header>
+
+        <!-- 실시간 비주얼 노벨 연출 판 (설정은 GM 전용 · 화면은 실시간 공유) -->
+        <section id="vnSection" data-layout-id="vn" class="bg-slate-900 border border-violet-500/35 rounded-2xl p-3.5 sm:p-4 space-y-3 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/40">VISUAL NOVEL</span>
+              <span class="text-xs sm:text-sm font-extrabold text-white">스토리 & 비주얼 노벨 판</span>
+              <span id="vnHiddenNoticeBadge" class="hidden text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300">현재 플레이어에게 숨김 (비공개 세팅 중)</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="vnTogglePlayerVisBtn" type="button" class="gm-only hidden px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 text-[11px] font-extrabold transition">플레이어 표시 ON</button>
+              <button id="vnToggleGmPanelBtn" type="button" class="gm-only hidden px-2.5 py-1 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-violet-200 text-[11px] font-bold transition">GM 연출 콘솔 접기 ▴</button>
+              <button id="vnResetStageBtn" type="button" class="gm-only hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 border border-slate-700 text-rose-300 text-[11px] font-bold transition">무대 초기화</button>
+            </div>
+          </div>
+
+          <!-- 비주얼 노벨 메인 무대 뷰포트 -->
+          <div id="vnStageViewport" class="relative w-full h-80 sm:h-96 lg:h-[27rem] rounded-2xl overflow-hidden border border-slate-800 select-none shadow-inner" style="background: radial-gradient(circle at 50% 25%, #1e1b4b 0%, #090d16 70%, #030712 100%);">
+            <!-- 배경 이미지 & 분위기 어둡기 레이어 -->
+            <img id="vnStageBgImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="비주얼 노벨 배경" class="hidden absolute inset-0 w-full h-full object-cover transition-all duration-500" />
+            <div id="vnStageBgDim" class="absolute inset-0 bg-black pointer-events-none transition-opacity duration-300" style="opacity: 0.25;"></div>
+
+            <!-- 좌 / 중 / 우 3인 스탠딩 캐릭터 레이어 -->
+            <div id="vnStageSlotsWrap" class="absolute inset-x-0 top-6 bottom-0 grid grid-cols-3 items-end px-2 sm:px-8 pointer-events-none z-10"></div>
+
+            <!-- 무대 상단 오버레이 (좌측 장소 배지 / 우측 뷰어 버튼) -->
+            <div class="absolute top-3 inset-x-3 z-30 flex items-start justify-between gap-2 pointer-events-none">
+              <div id="vnSceneTitleBadge" class="hidden pointer-events-auto px-3 py-1 rounded-full bg-black/70 border border-white/20 backdrop-blur-md text-xs font-extrabold tracking-wide vn-stage-text shadow-lg"></div>
+              <div class="ml-auto flex items-center gap-1.5 pointer-events-auto">
+                <button id="vnToggleHudBtn" type="button" class="px-2.5 py-1 rounded-lg bg-black/65 hover:bg-black/85 border border-white/15 text-[11px] font-bold vn-stage-muted transition">대사창 숨김</button>
+                <button id="vnOpenBacklogBtn" type="button" class="px-2.5 py-1 rounded-lg bg-black/65 hover:bg-black/85 border border-white/15 text-[11px] font-bold vn-stage-muted transition">지난 대사</button>
+                <button id="vnToggleTheaterBtn" type="button" class="px-2.5 py-1 rounded-lg bg-violet-600/80 hover:bg-violet-500 border border-violet-300/30 text-[11px] font-extrabold vn-stage-text transition">크게 보기</button>
+              </div>
+            </div>
+
+            <!-- 무대 하단 대사창 -->
+            <div id="vnDialogueWrap" class="absolute inset-x-2.5 sm:inset-x-5 bottom-2.5 sm:bottom-4 z-20 transition-opacity duration-200">
+              <div class="flex items-end justify-between mb-1.5 px-1">
+                <div id="vnSpeakerBadge" class="hidden px-3.5 py-1 rounded-t-xl rounded-br-xl border text-xs sm:text-sm font-extrabold shadow-lg backdrop-blur-md"></div>
+              </div>
+              <div id="vnDialogueBox" title="클릭하면 타이핑 중인 대사를 즉시 전체 표시합니다" class="vn-dialogue-box relative rounded-2xl border border-white/15 px-4 py-3.5 sm:px-6 sm:py-4 min-h-[5.5rem] sm:min-h-[6.5rem] shadow-2xl cursor-pointer">
+                <p id="vnDialogueText" class="vn-stage-text text-xs sm:text-base font-bold leading-relaxed whitespace-pre-wrap break-words pr-5">GM이 비주얼 노벨 연출을 시작하면 이곳에 대사가 실시간으로 표시됩니다.</p>
+                <span id="vnNextCursor" class="absolute right-4 bottom-3 text-[11px] vn-stage-muted animate-bounce">▼</span>
+              </div>
+            </div>
+
+            <!-- 무대 내부 지난 대사(백로그) 오버레이 -->
+            <div id="vnBacklogOverlay" class="hidden absolute inset-0 z-40 flex-col bg-black/90 backdrop-blur-md p-4">
+              <div class="flex items-center justify-between pb-2.5 border-b border-white/15">
+                <span class="text-xs sm:text-sm font-extrabold vn-stage-text">지난 대사 기록 (백로그)</span>
+                <div class="flex items-center gap-1.5">
+                  <button id="vnClearBacklogBtn" type="button" class="gm-only hidden px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/40 text-[11px] font-bold text-rose-200">기록 비우기</button>
+                  <button id="vnCloseBacklogBtn" type="button" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold vn-stage-text">닫기</button>
+                </div>
+              </div>
+              <div id="vnBacklogList" class="flex-1 overflow-y-auto py-3 space-y-2 pr-1 text-xs"></div>
+            </div>
+          </div>
+
+          <!-- GM 전용 실시간 비주얼 노벨 연출 콘솔 -->
+          <div id="vnGmConsole" class="gm-only hidden pt-2 border-t border-slate-800 space-y-3">
+            <!-- 1. 실시간 대사 송출 바 (항상 표시) -->
+            <div class="bg-slate-950/75 border border-violet-500/30 rounded-xl p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-extrabold text-violet-300 mr-1">실시간 대사 송출</span>
+                  <div id="vnQuickSpeakerBar" class="flex flex-wrap items-center gap-1"></div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-300">
+                  <label class="inline-flex items-center gap-1 cursor-pointer">
+                    <input id="vnGmTypewriterCheck" type="checkbox" checked class="accent-violet-500" />
+                    <span>타이핑 효과</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1 cursor-pointer">
+                    <input id="vnGmDimInactiveCheck" type="checkbox" checked class="accent-violet-500" />
+                    <span>비발화자 어둡게</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1 cursor-pointer">
+                    <input id="vnGmAlsoLogCheck" type="checkbox" class="accent-cyan-500" />
+                    <span>전투 로그에도 기록</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="vnGmSpeakerInput" type="text" placeholder="화자 이름 (비우면 해설/내레이션)"
+                  class="w-44 sm:w-52 bg-slate-900 border border-slate-700 focus:border-violet-400 rounded-xl px-3 py-1.5 text-xs font-extrabold text-white outline-none" />
+                <select id="vnGmSpeakerColor" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+                  <option value="cyan">이름표: 시안</option>
+                  <option value="purple">이름표: 퍼플</option>
+                  <option value="rose">이름표: 로즈</option>
+                  <option value="amber">이름표: 골드</option>
+                  <option value="emerald">이름표: 그린</option>
+                  <option value="white">이름표: 화이트</option>
+                </select>
+                <select id="vnGmActiveSlotSelect" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-violet-200 outline-none">
+                  <option value="auto">포커스: 이름 자동 일치</option>
+                  <option value="left">포커스: 왼쪽 슬롯</option>
+                  <option value="center">포커스: 중앙 슬롯</option>
+                  <option value="right">포커스: 오른쪽 슬롯</option>
+                  <option value="none">포커스: 전체 밝게</option>
+                </select>
+                <button id="vnLoadCurDialogueBtn" type="button" class="ml-auto px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-300">현재 대사 불러오기</button>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2">
+                <textarea id="vnGmDialogueInput" rows="2" placeholder="대사를 입력하고 Enter를 누르면 즉시 모든 플레이어 화면에 출력됩니다 (줄바꿈: Shift+Enter)"
+                  class="flex-1 bg-slate-900 border border-slate-700 focus:border-violet-400 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-white outline-none resize-y"></textarea>
+                <div class="flex sm:flex-col gap-1.5 shrink-0">
+                  <button id="vnSendDialogueBtn" type="button" class="flex-1 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-extrabold shadow transition whitespace-nowrap">
+                    실시간 대사 송출
+                  </button>
+                  <button id="vnClearDialogueBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 border border-slate-700 text-rose-300 text-[11px] font-bold whitespace-nowrap">
+                    대사창 비우기
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. GM 세부 설정 탭 (캐릭터 배치 / 배경 설정 / 대본 순차 송출) -->
+            <div class="space-y-2.5">
+              <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-bold">
+                <button id="vnSubTabCharsBtn" type="button" class="py-1.5 rounded-lg bg-violet-500/25 border border-violet-400/50 text-violet-200 transition">캐릭터 배치 (좌/중/우)</button>
+                <button id="vnSubTabBgBtn" type="button" class="py-1.5 rounded-lg text-slate-400 hover:text-white transition">배경 & 장소 설정</button>
+                <button id="vnSubTabScriptBtn" type="button" class="py-1.5 rounded-lg text-slate-400 hover:text-white transition">대본 순차 송출</button>
+              </div>
+
+              <!-- 탭 A: 좌/중/우 캐릭터 배치 & 프리셋 -->
+              <div id="vnTabCharsPanel" class="space-y-2.5">
+                <div id="vnGmSlotsEditorGrid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
+
+                <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-extrabold text-violet-300">내 비주얼 노벨 등장인물 프리셋 (GM 개인 저장 · 클릭해 슬롯 배치)</span>
+                    <span class="text-slate-400">각 슬롯의 [프리셋 저장]으로 등록하세요</span>
+                  </div>
+                  <div id="vnCharPresetList" class="flex flex-wrap gap-1.5"></div>
+                </div>
+              </div>
+
+              <!-- 탭 B: 배경 & 장소/분위기 설정 -->
+              <div id="vnTabBgPanel" class="hidden bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <div class="sm:col-span-5 flex items-center gap-1.5">
+                    <input id="vnGmSceneTitleInput" type="text" placeholder="장소 / 장면 이름 (예: 제1장 - 왕성 알현실)"
+                      class="flex-1 bg-slate-900 border border-slate-700 focus:border-violet-400 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none" />
+                  </div>
+                  <div class="sm:col-span-7 flex flex-wrap items-center gap-1.5">
+                    <input id="vnGmBgUrlInput" type="text" placeholder="비주얼 노벨 배경 이미지 URL 입력"
+                      class="flex-1 min-w-[140px] bg-slate-900 border border-slate-700 focus:border-violet-400 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+                    <button id="vnApplyBgBtn" type="button" class="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-extrabold">적용</button>
+                    <label class="px-3 py-2 rounded-xl bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/40 text-xs font-bold text-cyan-200 cursor-pointer">
+                      사진 업로드
+                      <input id="vnGmBgFileInput" type="file" accept="image/*" class="hidden" />
+                    </label>
+                    <button id="vnCopyRoomBgBtn" type="button" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-emerald-300">방 배경 가져오기</button>
+                    <button id="vnClearBgBtn" type="button" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 border border-slate-700 text-[11px] font-bold text-rose-300">배경 제거</button>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 pt-1 border-t border-slate-800/80 text-xs">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-slate-400 font-bold">분위기 효과</span>
+                    <select id="vnGmBgFilterSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 font-bold text-white outline-none">
+                      <option value="none">기본 (원본)</option>
+                      <option value="sepia">회상 (세피아)</option>
+                      <option value="grayscale">흑백 (무채색)</option>
+                      <option value="blur">블러 (초점 흐림)</option>
+                    </select>
+                  </div>
+                  <div class="flex items-center gap-2 flex-1 min-w-[180px]">
+                    <span class="text-slate-400 font-bold shrink-0">배경 어둡기</span>
+                    <input id="vnGmBgDimRange" type="range" min="0" max="85" step="5" value="25" class="flex-1 accent-violet-400" />
+                    <span id="vnGmBgDimText" class="font-mono text-violet-300 w-9 text-right">25%</span>
+                  </div>
+                  <button id="vnSaveBgPresetBtn" type="button" class="ml-auto px-3 py-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-[11px] font-extrabold text-violet-200">+ 현재 배경 프리셋 저장</button>
+                </div>
+
+                <div class="space-y-1">
+                  <div class="text-[11px] font-bold text-slate-400">저장된 배경 프리셋 (클릭 시 즉시 장면 전환)</div>
+                  <div id="vnBgPresetList" class="flex flex-wrap gap-1.5"></div>
+                </div>
+              </div>
+
+              <!-- 탭 C: 대본 미리 작성 & 순차 송출 (GM 로컬 비공개 보관) -->
+              <div id="vnTabScriptPanel" class="hidden bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span class="font-bold text-violet-200">한 줄에 하나씩 <code class="text-cyan-300">화자이름: 대사</code> 또는 <code class="text-cyan-300">해설 대사</code> 형식으로 적어두세요 (플레이어에게 미리 노출되지 않습니다)</span>
+                  <span id="vnScriptProgressText" class="font-mono text-[11px] text-amber-300">줄 0 / 0</span>
+                </div>
+                <textarea id="vnScriptQueueInput" rows="5" placeholder="예시 형식 — 이름: 대사 (콜론 없이 적으면 해설로 출력됩니다)"
+                  class="w-full bg-slate-900 border border-slate-700 focus:border-violet-400 rounded-xl p-2.5 text-xs text-white leading-relaxed outline-none resize-y"></textarea>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <button id="vnResetScriptIdxBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300">처음(1번 줄)부터</button>
+                  <div class="flex items-center gap-1.5">
+                    <button id="vnPrevScriptBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">◀ 이전 줄</button>
+                    <button id="vnSendNextScriptBtn" type="button" class="px-4 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-extrabold shadow">다음 줄 실시간 송출 ▶</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <!-- 보스 패널 (메인 보스 + 추가 소환 보스 + GM 공격 계산기) -->
         <section data-layout-id="boss" class="bg-slate-900 border border-purple-500/30 rounded-2xl p-4 sm:p-5 space-y-3 shadow-lg">
@@ -1401,6 +1633,7 @@
       const MEMO_POS_KEY = 'trpg_custom_memo_pos_v1';
 
       const DEFAULT_LAYOUT_ITEMS = [
+        { id: 'vn', label: '비주얼 노벨 연출 판' },
         { id: 'boss', label: '보스 패널 & GM 공격' },
         { id: 'monster', label: '일반 몬스터 바' },
         { id: 'summon', label: '소환수 바' },
@@ -1417,7 +1650,12 @@
           const parsed = JSON.parse(safeGetItem(LAYOUT_ORDER_KEY) || '[]');
           if (!Array.isArray(parsed) || !parsed.length) return defIds;
           const valid = parsed.filter((id) => defIds.includes(id));
-          defIds.forEach((id) => { if (!valid.includes(id)) valid.push(id); });
+          defIds.forEach((id) => {
+            if (!valid.includes(id)) {
+              if (id === 'vn') valid.unshift(id);
+              else valid.push(id);
+            }
+          });
           return valid;
         } catch (e) { return defIds; }
       }
@@ -1500,6 +1738,9 @@
       const monsterRepoKey = () => 'trpg_clean_monster_repo_v2_' + localUserId;
       const summonRepoKey = () => 'trpg_clean_summon_repo_v2_' + localUserId;
       const myCharsRepoKey = () => 'trpg_clean_my_chars_v2_' + localUserId;
+      const vnCharRepoKey = () => 'trpg_vn_char_repo_v1_' + localUserId;
+      const vnBgRepoKey = () => 'trpg_vn_bg_repo_v1_' + localUserId;
+      const vnScriptDraftKey = () => 'trpg_vn_script_v1_' + localUserId;
 
       function isMyChar(ch) {
         if (!ch || !ch.ownerId) return false;
@@ -1516,17 +1757,23 @@
       let bossRepo = [];
       let monsterRepo = [];
       let summonRepo = [];
+      let vnCharRepo = [];
+      let vnBgRepo = [];
 
       function loadAllPersonalRepos() {
         try { myPersonalRepo = JSON.parse(safeGetItem(myCharsRepoKey()) || '[]'); if (!Array.isArray(myPersonalRepo)) myPersonalRepo = []; } catch (e) { myPersonalRepo = []; }
         try { bossRepo = JSON.parse(safeGetItem(bossRepoKey()) || '[]'); if (!Array.isArray(bossRepo)) bossRepo = []; bossRepo = bossRepo.filter(isMyRepoItem); } catch (e) { bossRepo = []; }
         try { monsterRepo = JSON.parse(safeGetItem(monsterRepoKey()) || '[]'); if (!Array.isArray(monsterRepo)) monsterRepo = []; monsterRepo = monsterRepo.filter(isMyRepoItem); } catch (e) { monsterRepo = []; }
         try { summonRepo = JSON.parse(safeGetItem(summonRepoKey()) || '[]'); if (!Array.isArray(summonRepo)) summonRepo = []; summonRepo = summonRepo.filter(isMyRepoItem); } catch (e) { summonRepo = []; }
+        try { vnCharRepo = JSON.parse(safeGetItem(vnCharRepoKey()) || '[]'); if (!Array.isArray(vnCharRepo)) vnCharRepo = []; } catch (e) { vnCharRepo = []; }
+        try { vnBgRepo = JSON.parse(safeGetItem(vnBgRepoKey()) || '[]'); if (!Array.isArray(vnBgRepo)) vnBgRepo = []; } catch (e) { vnBgRepo = []; }
       }
       const saveMyPersonalRepo = () => safeSetItem(myCharsRepoKey(), JSON.stringify(myPersonalRepo));
       const saveBossRepo = () => safeSetItem(bossRepoKey(), JSON.stringify(bossRepo));
       const saveMonsterRepo = () => safeSetItem(monsterRepoKey(), JSON.stringify(monsterRepo));
       const saveSummonRepo = () => safeSetItem(summonRepoKey(), JSON.stringify(summonRepo));
+      const saveVnCharRepo = () => safeSetItem(vnCharRepoKey(), JSON.stringify(vnCharRepo));
+      const saveVnBgRepo = () => safeSetItem(vnBgRepoKey(), JSON.stringify(vnBgRepo));
 
       function syncCharToPersonalRepo(ch) {
         if (!ch || !isMyChar(ch)) return;
@@ -1718,10 +1965,38 @@
       let lastClearedMemoBackup = null;
       let memoSaveTimer = null;
 
+      function defaultVnSlot() {
+        return { show: false, name: '', img: '', flip: false, scale: 100 };
+      }
+
+      function defaultVnData() {
+        return {
+          visible: true,
+          bgUrl: '',
+          bgDim: 25,
+          bgFilter: 'none',
+          sceneTitle: '',
+          speaker: '',
+          speakerColor: 'cyan',
+          dialogue: '',
+          dialogueId: 0,
+          typewriter: true,
+          dimInactive: true,
+          activeSlot: 'auto',
+          slots: {
+            left: defaultVnSlot(),
+            center: defaultVnSlot(),
+            right: defaultVnSlot()
+          },
+          backlog: []
+        };
+      }
+
       function defaultRoomData() {
         return {
           roomName: '기본 방',
           gmPassword: '',
+          vn: defaultVnData(),
           boss: { name: '', maxHp: 0, curHp: 0, shield: 0, avatar: '', memo: '', stats: [{ id: 'bst_1', name: '공격력', value: 10 }, { id: 'bst_2', name: '민첩', value: 0 }] },
           extraBosses: [],
           monsters: [],
@@ -1784,6 +2059,26 @@
 
       function normalizeRoomData() {
         const def = defaultRoomData();
+        const defVn = defaultVnData();
+        roomData.vn = (roomData.vn && typeof roomData.vn === 'object') ? { ...defVn, ...roomData.vn } : defVn;
+        roomData.vn.visible = roomData.vn.visible !== false;
+        roomData.vn.bgDim = Math.max(0, Math.min(85, Number(roomData.vn.bgDim ?? 25)));
+        if (!['none', 'sepia', 'grayscale', 'blur'].includes(roomData.vn.bgFilter)) roomData.vn.bgFilter = 'none';
+        if (!['cyan', 'purple', 'rose', 'amber', 'emerald', 'white'].includes(roomData.vn.speakerColor)) roomData.vn.speakerColor = 'cyan';
+        if (!['auto', 'left', 'center', 'right', 'none'].includes(roomData.vn.activeSlot)) roomData.vn.activeSlot = 'auto';
+        const rawSlots = (roomData.vn.slots && typeof roomData.vn.slots === 'object') ? roomData.vn.slots : {};
+        roomData.vn.slots = {
+          left: { ...defaultVnSlot(), ...(rawSlots.left || {}) },
+          center: { ...defaultVnSlot(), ...(rawSlots.center || {}) },
+          right: { ...defaultVnSlot(), ...(rawSlots.right || {}) }
+        };
+        ['left', 'center', 'right'].forEach((k) => {
+          roomData.vn.slots[k].scale = Math.max(70, Math.min(140, Number(roomData.vn.slots[k].scale) || 100));
+          roomData.vn.slots[k].flip = Boolean(roomData.vn.slots[k].flip);
+          roomData.vn.slots[k].show = Boolean(roomData.vn.slots[k].show);
+        });
+        if (!Array.isArray(roomData.vn.backlog)) roomData.vn.backlog = [];
+
         roomData.boss = (roomData.boss && typeof roomData.boss === 'object') ? { ...def.boss, ...roomData.boss } : def.boss;
         roomData.boss.shield = Math.max(0, Number(roomData.boss.shield) || 0);
         if (!Array.isArray(roomData.boss.stats) || !roomData.boss.stats.length) roomData.boss.stats = JSON.parse(JSON.stringify(def.boss.stats));
@@ -1941,6 +2236,765 @@
         };
         reader.readAsDataURL(file);
       }
+
+      // 투명 배경(PNG/WebP) 스탠딩 캐릭터 일러스트 보존 압축 헬퍼
+      function compressImageAlpha(file, maxDim = 560, cb) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const encodeAt = (limit, q) => {
+              const scale = Math.min(1, limit / Math.max(img.width, img.height));
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              const ctx = canvas.getContext('2d');
+              ctx.clearRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              let out = canvas.toDataURL('image/webp', q);
+              if (!out.startsWith('data:image/webp')) out = canvas.toDataURL('image/png');
+              return out;
+            };
+            let dataUrl = encodeAt(maxDim, 0.78);
+            if (dataUrl.length > 180000) dataUrl = encodeAt(420, 0.58);
+            if (dataUrl.length > 190000) dataUrl = encodeAt(300, 0.5);
+            cb(dataUrl);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // ===== 실시간 비주얼 노벨 상태 및 렌더러 =====
+      let vnGmPanelOpen = true;
+      let vnActiveSubTab = 'chars'; // 'chars' | 'bg' | 'script'
+      let vnHudHidden = false;
+      let vnTheaterActive = false;
+      let vnTypeTimer = null;
+      let vnLastTypedSig = '';
+      let vnFullCurrentText = '';
+      let vnScriptLineIdx = 0;
+
+      const VN_SPEAKER_COLORS = {
+        cyan: 'bg-cyan-950/90 border-cyan-400/70 text-cyan-200',
+        purple: 'bg-purple-950/90 border-purple-400/70 text-purple-200',
+        rose: 'bg-rose-950/90 border-rose-400/70 text-rose-200',
+        amber: 'bg-amber-950/90 border-amber-400/70 text-amber-200',
+        emerald: 'bg-emerald-950/90 border-emerald-400/70 text-emerald-200',
+        white: 'bg-slate-900/95 border-white/60 text-white'
+      };
+
+      function setVnTheaterMode(on) {
+        vnTheaterActive = Boolean(on);
+        const sec = $('vnSection');
+        const bd = $('vnTheaterBackdrop');
+        const btn = $('vnToggleTheaterBtn');
+        if (sec) sec.classList.toggle('vn-theater-mode', vnTheaterActive);
+        if (bd) bd.classList.toggle('hidden', !vnTheaterActive);
+        if (btn) btn.textContent = vnTheaterActive ? '극장 닫기' : '크게 보기';
+      }
+
+      function finishVnTypewriterImmediate() {
+        if (vnTypeTimer) {
+          clearInterval(vnTypeTimer);
+          vnTypeTimer = null;
+        }
+        const el = $('vnDialogueText');
+        if (el) el.textContent = vnFullCurrentText;
+      }
+
+      function getVnHighlightedSlotKey(vn) {
+        if (vn.activeSlot === 'none') return 'none';
+        if (['left', 'center', 'right'].includes(vn.activeSlot)) return vn.activeSlot;
+        const sp = (vn.speaker || '').trim();
+        if (!sp) return 'none';
+        for (const key of ['center', 'left', 'right']) {
+          const sl = vn.slots[key];
+          if (sl && sl.show && sl.name && sl.name.trim() === sp) return key;
+        }
+        return 'none';
+      }
+
+      function collectVnImportCandidates() {
+        const list = [];
+        characters.forEach((c) => list.push({ label: `[플레이어] ${c.name}`, name: c.name, img: c.avatar || '' }));
+        if ((roomData.boss.name && roomData.boss.name.trim()) || roomData.boss.avatar) {
+          list.push({ label: `[보스] ${roomData.boss.name || 'BOSS'}`, name: roomData.boss.name || 'BOSS', img: roomData.boss.avatar || '' });
+        }
+        (roomData.extraBosses || []).forEach((eb) => list.push({ label: `[추가보스] ${eb.name}`, name: eb.name, img: eb.avatar || '' }));
+        (roomData.monsters || []).forEach((m) => list.push({ label: `[몬스터] ${m.name}`, name: m.name, img: m.avatar || '' }));
+        (roomData.summons || []).forEach((s) => list.push({ label: `[소환수] ${s.name}`, name: s.name, img: s.avatar || '' }));
+        vnCharRepo.forEach((p) => list.push({ label: `[VN프리셋] ${p.name}`, name: p.name, img: p.img || '', flip: Boolean(p.flip), scale: p.scale || 100 }));
+        bossRepo.forEach((b) => list.push({ label: `[보스저장소] ${b.name}`, name: b.name, img: b.avatar || '' }));
+        monsterRepo.forEach((m) => list.push({ label: `[몬스터저장소] ${m.name}`, name: m.name, img: m.avatar || '' }));
+        return list;
+      }
+
+      function renderVnStage(vn) {
+        // 배경 이미지 & 필터 & 어둡기
+        const bgImg = $('vnStageBgImg');
+        const bgDim = $('vnStageBgDim');
+        if (bgImg) {
+          const hasBg = Boolean(vn.bgUrl && String(vn.bgUrl).trim());
+          bgImg.classList.toggle('hidden', !hasBg);
+          if (hasBg) {
+            setSafeImgSrc(bgImg, vn.bgUrl, EMPTY_IMG);
+            const filterMap = {
+              none: 'none',
+              sepia: 'sepia(0.75) contrast(0.95)',
+              grayscale: 'grayscale(1) contrast(1.05)',
+              blur: 'blur(4px) scale(1.04)'
+            };
+            bgImg.style.filter = filterMap[vn.bgFilter] || 'none';
+          } else {
+            bgImg.style.filter = 'none';
+          }
+        }
+        if (bgDim) bgDim.style.opacity = String(Math.max(0, Math.min(85, Number(vn.bgDim ?? 25))) / 100);
+
+        // 상단 장소/장면 배지
+        const titleBadge = $('vnSceneTitleBadge');
+        if (titleBadge) {
+          const st = (vn.sceneTitle || '').trim();
+          titleBadge.classList.toggle('hidden', !st);
+          titleBadge.textContent = st;
+        }
+
+        // 좌 / 중 / 우 스탠딩 캐릭터 슬롯
+        const slotsWrap = $('vnStageSlotsWrap');
+        if (slotsWrap) {
+          const focusKey = getVnHighlightedSlotKey(vn);
+          const anyFocused = focusKey !== 'none' && vn.slots[focusKey] && vn.slots[focusKey].show;
+          slotsWrap.innerHTML = ['left', 'center', 'right'].map((key) => {
+            const sl = vn.slots[key] || defaultVnSlot();
+            if (!sl.show || (!sl.img && !sl.name)) return `<div class="h-full"></div>`;
+            const isFocused = !vn.dimInactive || !anyFocused || focusKey === key;
+            const src = (sl.img && sl.img.trim()) ? sl.img.trim() : makeAvatarSvg((sl.name || '?').slice(0, 2), '#1e1b4b', '#e0e7ff');
+            const scaleNum = (Math.max(70, Math.min(140, Number(sl.scale) || 100)) / 100) * (isFocused && anyFocused ? 1.03 : 0.98);
+            const flipX = sl.flip ? -1 : 1;
+            const filterStyle = isFocused
+              ? 'brightness(1) drop-shadow(0 12px 24px rgba(0,0,0,0.75))'
+              : 'brightness(0.45) saturate(0.8)';
+            return `
+              <div class="h-full flex items-end justify-center overflow-visible transition-all duration-300 ${isFocused ? 'z-20' : 'z-10 opacity-90'}">
+                <img src="${escapeHtml(src)}" alt="${escapeHtml(sl.name || key)}"
+                  style="transform: scale(${(scaleNum * flipX).toFixed(3)}, ${scaleNum.toFixed(3)}); transform-origin: bottom center; filter: ${filterStyle};"
+                  class="max-h-[90%] w-auto max-w-[130%] object-contain object-bottom transition-all duration-300 pointer-events-none" />
+              </div>`;
+          }).join('');
+        }
+
+        // 대사창 & 화자 이름표
+        const dlgWrap = $('vnDialogueWrap');
+        if (dlgWrap) dlgWrap.classList.toggle('opacity-0', vnHudHidden);
+        if (dlgWrap) dlgWrap.classList.toggle('pointer-events-none', vnHudHidden);
+
+        const spBadge = $('vnSpeakerBadge');
+        const spName = (vn.speaker || '').trim();
+        if (spBadge) {
+          spBadge.classList.toggle('hidden', !spName);
+          spBadge.textContent = spName;
+          spBadge.className = `${spName ? '' : 'hidden '}px-3.5 py-1 rounded-t-xl rounded-br-xl border text-xs sm:text-sm font-extrabold shadow-lg backdrop-blur-md ${VN_SPEAKER_COLORS[vn.speakerColor] || VN_SPEAKER_COLORS.cyan}`;
+        }
+
+        const rawDlg = (vn.dialogue || '').trim();
+        const displayDlg = rawDlg || 'GM이 비주얼 노벨 연출을 시작하면 이곳에 대사가 실시간으로 표시됩니다.';
+        vnFullCurrentText = displayDlg;
+
+        const sig = `${roomCode}:${vn.dialogueId || 0}:${spName}:${rawDlg}`;
+        const dlgEl = $('vnDialogueText');
+        if (dlgEl) {
+          dlgEl.classList.toggle('italic', !spName && Boolean(rawDlg));
+          if (sig !== vnLastTypedSig) {
+            vnLastTypedSig = sig;
+            if (vnTypeTimer) { clearInterval(vnTypeTimer); vnTypeTimer = null; }
+            if (vn.typewriter && rawDlg) {
+              let idx = 0;
+              dlgEl.textContent = '';
+              vnTypeTimer = setInterval(() => {
+                idx += 1;
+                dlgEl.textContent = displayDlg.slice(0, idx);
+                if (idx >= displayDlg.length) {
+                  clearInterval(vnTypeTimer);
+                  vnTypeTimer = null;
+                }
+              }, 24);
+            } else {
+              dlgEl.textContent = displayDlg;
+            }
+          }
+        }
+
+        // 백로그 목록 갱신
+        const blList = $('vnBacklogList');
+        if (blList) {
+          const logs = vn.backlog || [];
+          blList.innerHTML = logs.length
+            ? logs.map((item) => `
+                <div class="rounded-xl bg-white/5 border border-white/10 px-3 py-2 space-y-0.5">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-extrabold text-violet-300">${escapeHtml(item.speaker || '해설')}</span>
+                    <span class="font-mono vn-stage-muted text-[10px]">${escapeHtml(item.sceneTitle ? `${item.sceneTitle} · ` : '')}${escapeHtml(item.time || '')}</span>
+                  </div>
+                  <div class="vn-stage-text leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(item.text || '')}</div>
+                </div>`).join('')
+            : `<div class="vn-stage-muted text-center py-8">기록된 지난 대사가 없습니다.</div>`;
+        }
+      }
+
+      function renderVnGmControls(vn) {
+        const isGm = mode === 'gm';
+        if ($('vnGmConsole')) $('vnGmConsole').classList.toggle('hidden', !(isGm && vnGmPanelOpen));
+        if ($('vnToggleGmPanelBtn')) $('vnToggleGmPanelBtn').textContent = vnGmPanelOpen ? 'GM 연출 콘솔 접기 ▴' : 'GM 연출 콘솔 열기 ▾';
+        if ($('vnHiddenNoticeBadge')) $('vnHiddenNoticeBadge').classList.toggle('hidden', !(isGm && !vn.visible));
+        if ($('vnTogglePlayerVisBtn')) {
+          $('vnTogglePlayerVisBtn').textContent = vn.visible ? '플레이어 표시 ON' : '플레이어에게 숨김';
+          $('vnTogglePlayerVisBtn').className = vn.visible
+            ? 'gm-only px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 text-[11px] font-extrabold transition'
+            : 'gm-only px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-[11px] font-extrabold transition';
+        }
+        if (!isGm) return;
+
+        // 상단 체크박스 및 선택값 동기화 (입력 포커스 보호)
+        if ($('vnGmTypewriterCheck')) $('vnGmTypewriterCheck').checked = vn.typewriter !== false;
+        if ($('vnGmDimInactiveCheck')) $('vnGmDimInactiveCheck').checked = vn.dimInactive !== false;
+        if ($('vnGmSpeakerColor') && document.activeElement !== $('vnGmSpeakerColor')) $('vnGmSpeakerColor').value = vn.speakerColor || 'cyan';
+        if ($('vnGmActiveSlotSelect') && document.activeElement !== $('vnGmActiveSlotSelect')) $('vnGmActiveSlotSelect').value = vn.activeSlot || 'auto';
+
+        // 빠른 화자 선택 칩
+        const qBar = $('vnQuickSpeakerBar');
+        if (qBar) {
+          const chips = [`<button type="button" data-vn-qsp="" data-vn-qslot="none" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-300">해설(이름없음)</button>`];
+          const slotLabels = { left: '좌', center: '중', right: '우' };
+          ['left', 'center', 'right'].forEach((k) => {
+            const sl = vn.slots[k];
+            if (sl && (sl.name || sl.show)) {
+              const nm = sl.name || `${slotLabels[k]} 캐릭터`;
+              chips.push(`<button type="button" data-vn-qsp="${escapeHtml(nm)}" data-vn-qslot="${k}" class="px-2 py-0.5 rounded-lg ${sl.show ? 'bg-violet-500/25 border-violet-400/50 text-violet-200' : 'bg-slate-900 border-slate-700 text-slate-400'} border text-[11px] font-bold">[${slotLabels[k]}] ${escapeHtml(nm)}</button>`);
+            }
+          });
+          qBar.innerHTML = chips.join('');
+          qBar.querySelectorAll('[data-vn-qsp]').forEach((b) => {
+            b.onclick = () => {
+              const sp = b.dataset.vnQsp || '';
+              const sk = b.dataset.vnQslot || 'auto';
+              if ($('vnGmSpeakerInput')) $('vnGmSpeakerInput').value = sp;
+              if ($('vnGmActiveSlotSelect')) $('vnGmActiveSlotSelect').value = sk;
+              if (['left', 'center', 'right'].includes(sk) && !roomData.vn.slots[sk].show) {
+                roomData.vn.slots[sk].show = true;
+              }
+              roomData.vn.activeSlot = sk;
+              saveRoomOnly();
+              renderVn();
+              if ($('vnGmDialogueInput')) $('vnGmDialogueInput').focus();
+            };
+          });
+        }
+
+        // 서브 탭 표시 상태
+        const subTabs = [
+          ['vnSubTabCharsBtn', 'vnTabCharsPanel', 'chars'],
+          ['vnSubTabBgBtn', 'vnTabBgPanel', 'bg'],
+          ['vnSubTabScriptBtn', 'vnTabScriptPanel', 'script']
+        ];
+        subTabs.forEach(([btnId, panelId, key]) => {
+          const on = vnActiveSubTab === key;
+          if ($(panelId)) $(panelId).classList.toggle('hidden', !on);
+          if ($(btnId)) $(btnId).className = on
+            ? 'py-1.5 rounded-lg bg-violet-500/25 border border-violet-400/50 text-violet-200 transition'
+            : 'py-1.5 rounded-lg text-slate-400 hover:text-white transition';
+        });
+
+        // 좌/중/우 슬롯 편집기 (포커스 중일 때는 리빌드 생략하여 타이핑 끊김 방지)
+        const grid = $('vnGmSlotsEditorGrid');
+        if (grid && !grid.contains(document.activeElement)) {
+          const candidates = collectVnImportCandidates();
+          const candOpts = `<option value="">방 캐릭터 / 프리셋 불러오기...</option>` + candidates.map((c, idx) => `<option value="${idx}">${escapeHtml(c.label)}</option>`).join('');
+          const meta = [
+            { key: 'left', title: '왼쪽 슬롯 (좌)' },
+            { key: 'center', title: '중앙 슬롯 (중)' },
+            { key: 'right', title: '오른쪽 슬롯 (우)' }
+          ];
+          grid.innerHTML = meta.map(({ key, title }) => {
+            const sl = vn.slots[key] || defaultVnSlot();
+            const thumb = (sl.img && sl.img.trim()) ? sl.img.trim() : makeAvatarSvg((sl.name || key[0].toUpperCase()).slice(0, 2), '#1e1b4b', '#c4b5fd');
+            return `
+              <div class="bg-slate-950/75 border ${sl.show ? 'border-violet-500/50' : 'border-slate-800'} rounded-xl p-2.5 space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-extrabold ${sl.show ? 'text-violet-300' : 'text-slate-400'}">${title}</span>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-vn-slot-focus="${key}" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-violet-500/30 border border-slate-700 text-[10px] font-bold text-violet-200">발화</button>
+                    <button type="button" data-vn-slot-toggle="${key}" class="px-2 py-0.5 rounded border text-[10px] font-extrabold ${sl.show ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200' : 'bg-slate-800 border-slate-700 text-slate-400'}">${sl.show ? '표시 중' : '숨김'}</button>
+                  </div>
+                </div>
+                <select data-vn-slot-import="${key}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-cyan-200 outline-none">${candOpts}</select>
+                <div class="flex items-center gap-2">
+                  <img src="${escapeHtml(thumb)}" alt="" class="w-11 h-11 rounded-xl object-cover border border-slate-700 shrink-0 bg-slate-900" />
+                  <div class="flex-1 min-w-0 space-y-1">
+                    <input type="text" data-vn-slot-name="${key}" value="${escapeHtml(sl.name || '')}" placeholder="등장인물 이름"
+                      class="w-full bg-slate-900 border border-slate-700 focus:border-violet-400 rounded-lg px-2 py-1 text-xs font-bold text-white outline-none" />
+                    <input type="text" data-vn-slot-url="${key}" value="${escapeHtml(sl.img || '')}" placeholder="스탠딩 이미지 URL"
+                      class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200 outline-none" />
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1 text-[11px]">
+                  <label class="px-2 py-1 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/40 font-bold text-cyan-200 cursor-pointer">
+                    업로드
+                    <input type="file" accept="image/*" data-vn-slot-file="${key}" class="hidden" />
+                  </label>
+                  <button type="button" data-vn-slot-flip="${key}" class="px-2 py-1 rounded-lg border font-bold ${sl.flip ? 'bg-violet-500/25 border-violet-400 text-violet-200' : 'bg-slate-800 border-slate-700 text-slate-300'}">반전↔</button>
+                  <button type="button" data-vn-slot-save="${key}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold text-amber-300">프리셋 저장</button>
+                  <button type="button" data-vn-slot-clear="${key}" class="ml-auto px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 border border-slate-700 font-bold text-rose-300">비우기</button>
+                </div>
+                <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
+                  <span>크기</span>
+                  <input type="range" min="70" max="135" step="5" value="${sl.scale || 100}" data-vn-slot-scale="${key}" class="flex-1 accent-violet-400" />
+                  <span class="font-mono text-violet-300 w-8 text-right">${sl.scale || 100}%</span>
+                </div>
+              </div>`;
+          }).join('');
+
+          grid.querySelectorAll('[data-vn-slot-toggle]').forEach((b) => {
+            b.onclick = () => {
+              const k = b.dataset.vnSlotToggle;
+              roomData.vn.slots[k].show = !roomData.vn.slots[k].show;
+              saveRoomOnly(); renderVn();
+            };
+          });
+          grid.querySelectorAll('[data-vn-slot-focus]').forEach((b) => {
+            b.onclick = () => {
+              const k = b.dataset.vnSlotFocus;
+              roomData.vn.slots[k].show = true;
+              roomData.vn.activeSlot = k;
+              if ($('vnGmSpeakerInput') && roomData.vn.slots[k].name) $('vnGmSpeakerInput').value = roomData.vn.slots[k].name;
+              saveRoomOnly(); renderVn();
+            };
+          });
+          grid.querySelectorAll('[data-vn-slot-import]').forEach((sel) => {
+            sel.onchange = () => {
+              const k = sel.dataset.vnSlotImport;
+              const picked = candidates[Number(sel.value)];
+              if (!picked) return;
+              roomData.vn.slots[k] = {
+                show: true,
+                name: picked.name || '',
+                img: picked.img || '',
+                flip: Boolean(picked.flip),
+                scale: picked.scale || 100
+              };
+              saveRoomOnly(); renderVn();
+            };
+          });
+          grid.querySelectorAll('[data-vn-slot-name]').forEach((inp) => {
+            inp.onchange = () => {
+              const k = inp.dataset.vnSlotName;
+              roomData.vn.slots[k].name = inp.value.trim();
+              if (roomData.vn.slots[k].name && !roomData.vn.slots[k].show) roomData.vn.slots[k].show = true;
+              saveRoomOnly(); renderVn();
+            };
+          });
+          grid.querySelectorAll('[data-vn-slot-url]').forEach((inp) => {
+            inp.onchange = () => {
+              const k = inp.dataset.vnSlotUrl;
+              roomData.vn.slots[k].img = inp.value.trim();
+              if (roomData.vn.slots[k].img) roomData.vn.slots[k].show = true;
+              saveRoomOnly(); renderVn();
+            };
+          });
+          grid.querySelectorAll('[data-vn-slot-file]').forEach((inp) => {
+            inp.onchange = (e) => {
+              const k = inp.dataset.vnSlotFile;
+              const f = e.target.files && e.target.files[0]; if (!f) return;
+              compressImageAlpha(f, 560, (dataUrl) => {
+                roomData.vn.slots[k].img = dataUrl;
+                roomData.vn.slots[k].show = true;
+                saveRoomOnly(); renderVn();
+                toast('스탠딩 캐릭터 이미지가 실시간 반영되었습니다.', 'success');
+              });
+            };
+          });
+          grid.querySelectorAll('[data-vn-slot-flip]').forEach((b) => {
+            b.onclick = () => {
+              const k = b.dataset.vnSlotFlip;
+              roomData.vn.slots[k].flip = !roomData.vn.slots[k].flip;
+              saveRoomOnly(); renderVn();
+            };
+          });
+          grid.querySelectorAll('[data-vn-slot-scale]').forEach((rng) => {
+            rng.onchange = () => {
+              const k = rng.dataset.vnSlotScale;
+              roomData.vn.slots[k].scale = Number(rng.value) || 100;
+              saveRoomOnly(); renderVn();
+            };
+          });
+          grid.querySelectorAll('[data-vn-slot-save]').forEach((b) => {
+            b.onclick = () => {
+              const k = b.dataset.vnSlotSave;
+              const sl = roomData.vn.slots[k];
+              if (!sl.name && !sl.img) return toast('저장할 캐릭터 이름이나 이미지를 먼저 설정하세요.', 'warn');
+              const nm = sl.name || '등장인물';
+              const existingIdx = vnCharRepo.findIndex((p) => p.name === nm);
+              const preset = { id: 'vnc_' + Date.now(), name: nm, img: sl.img || '', flip: Boolean(sl.flip), scale: sl.scale || 100 };
+              if (existingIdx >= 0) vnCharRepo[existingIdx] = preset; else vnCharRepo.push(preset);
+              saveVnCharRepo(); renderVn();
+              toast(`[${nm}] 등장인물 프리셋에 저장했습니다.`, 'success');
+            };
+          });
+          grid.querySelectorAll('[data-vn-slot-clear]').forEach((b) => {
+            b.onclick = () => {
+              const k = b.dataset.vnSlotClear;
+              roomData.vn.slots[k] = defaultVnSlot();
+              saveRoomOnly(); renderVn();
+            };
+          });
+        }
+
+        // 등장인물 프리셋 목록
+        const cpWrap = $('vnCharPresetList');
+        if (cpWrap) {
+          cpWrap.innerHTML = vnCharRepo.length
+            ? vnCharRepo.map((p) => `
+                <div class="inline-flex items-center gap-1 bg-slate-900 border border-slate-700 rounded-xl px-2 py-1 text-[11px]">
+                  <span class="font-bold text-white mr-0.5">${escapeHtml(p.name)}</span>
+                  <button type="button" data-vnc-put="${p.id}" data-vnc-pos="left" class="px-1.5 py-0.5 rounded bg-violet-500/20 hover:bg-violet-500/35 text-violet-200 font-bold">좌</button>
+                  <button type="button" data-vnc-put="${p.id}" data-vnc-pos="center" class="px-1.5 py-0.5 rounded bg-violet-500/20 hover:bg-violet-500/35 text-violet-200 font-bold">중</button>
+                  <button type="button" data-vnc-put="${p.id}" data-vnc-pos="right" class="px-1.5 py-0.5 rounded bg-violet-500/20 hover:bg-violet-500/35 text-violet-200 font-bold">우</button>
+                  <button type="button" data-vnc-del="${p.id}" class="px-1 text-slate-400 hover:text-rose-400 font-bold">×</button>
+                </div>`).join('')
+            : `<span class="text-[11px] text-slate-500">저장된 등장인물 프리셋이 없습니다.</span>`;
+          cpWrap.querySelectorAll('[data-vnc-put]').forEach((b) => {
+            b.onclick = () => {
+              const p = vnCharRepo.find((x) => x.id === b.dataset.vncPut);
+              const pos = b.dataset.vncPos;
+              if (!p || !roomData.vn.slots[pos]) return;
+              roomData.vn.slots[pos] = { show: true, name: p.name, img: p.img || '', flip: Boolean(p.flip), scale: p.scale || 100 };
+              saveRoomOnly(); renderVn();
+            };
+          });
+          cpWrap.querySelectorAll('[data-vnc-del]').forEach((b) => {
+            b.onclick = () => {
+              vnCharRepo = vnCharRepo.filter((x) => x.id !== b.dataset.vncDel);
+              saveVnCharRepo(); renderVn();
+            };
+          });
+        }
+
+        // 배경 & 장소 입력 동기화
+        if ($('vnGmSceneTitleInput') && document.activeElement !== $('vnGmSceneTitleInput')) $('vnGmSceneTitleInput').value = vn.sceneTitle || '';
+        if ($('vnGmBgUrlInput') && document.activeElement !== $('vnGmBgUrlInput')) $('vnGmBgUrlInput').value = (vn.bgUrl && !vn.bgUrl.startsWith('data:')) ? vn.bgUrl : '';
+        if ($('vnGmBgFilterSelect') && document.activeElement !== $('vnGmBgFilterSelect')) $('vnGmBgFilterSelect').value = vn.bgFilter || 'none';
+        if ($('vnGmBgDimRange') && document.activeElement !== $('vnGmBgDimRange')) $('vnGmBgDimRange').value = vn.bgDim ?? 25;
+        if ($('vnGmBgDimText')) $('vnGmBgDimText').textContent = `${vn.bgDim ?? 25}%`;
+
+        const bpWrap = $('vnBgPresetList');
+        if (bpWrap) {
+          bpWrap.innerHTML = vnBgRepo.length
+            ? vnBgRepo.map((bp) => `
+                <div class="inline-flex items-center gap-1 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1 text-[11px]">
+                  <button type="button" data-vnb-apply="${bp.id}" class="font-bold text-emerald-300 hover:underline">${escapeHtml(bp.title || '배경 장면')}</button>
+                  <button type="button" data-vnb-del="${bp.id}" class="text-slate-400 hover:text-rose-400 font-bold ml-1">×</button>
+                </div>`).join('')
+            : `<span class="text-[11px] text-slate-500">저장된 배경 프리셋이 없습니다.</span>`;
+          bpWrap.querySelectorAll('[data-vnb-apply]').forEach((b) => {
+            b.onclick = () => {
+              const bp = vnBgRepo.find((x) => x.id === b.dataset.vnbApply); if (!bp) return;
+              roomData.vn.sceneTitle = bp.title || '';
+              roomData.vn.bgUrl = bp.bgUrl || '';
+              roomData.vn.bgDim = bp.bgDim ?? 25;
+              roomData.vn.bgFilter = bp.bgFilter || 'none';
+              saveRoomOnly(); renderVn();
+              toast(`[${bp.title || '배경'}] 장면으로 전환했습니다.`, 'success');
+            };
+          });
+          bpWrap.querySelectorAll('[data-vnb-del]').forEach((b) => {
+            b.onclick = () => {
+              vnBgRepo = vnBgRepo.filter((x) => x.id !== b.dataset.vnbDel);
+              saveVnBgRepo(); renderVn();
+            };
+          });
+        }
+
+        updateVnScriptProgressUI();
+      }
+
+      function renderVn() {
+        const sec = $('vnSection'); if (!sec) return;
+        const vn = roomData.vn || defaultVnData();
+        const shouldShowSection = mode === 'gm' || vn.visible !== false;
+        sec.classList.toggle('hidden', !shouldShowSection);
+        if (!shouldShowSection && vnTheaterActive) setVnTheaterMode(false);
+        if (!shouldShowSection) return;
+        renderVnStage(vn);
+        renderVnGmControls(vn);
+      }
+
+      function broadcastVnDialogue(speakerText, lineText, forcedSlot = null) {
+        if (mode !== 'gm') return toast('GM만 비주얼 노벨을 조작할 수 있습니다.', 'warn');
+        const text = String(lineText || '').trim();
+        if (!text) return toast('송출할 대사를 입력하세요.', 'warn');
+        const speaker = String(speakerText || '').trim();
+        const color = $('vnGmSpeakerColor') ? $('vnGmSpeakerColor').value : 'cyan';
+        const slotPref = forcedSlot || ($('vnGmActiveSlotSelect') ? $('vnGmActiveSlotSelect').value : 'auto');
+
+        roomData.vn.speaker = speaker;
+        roomData.vn.speakerColor = color;
+        roomData.vn.dialogue = text;
+        roomData.vn.dialogueId = Date.now();
+        roomData.vn.activeSlot = slotPref;
+        roomData.vn.typewriter = $('vnGmTypewriterCheck') ? $('vnGmTypewriterCheck').checked : true;
+        roomData.vn.dimInactive = $('vnGmDimInactiveCheck') ? $('vnGmDimInactiveCheck').checked : true;
+
+        roomData.vn.backlog.unshift({
+          id: 'vnl_' + Date.now(),
+          speaker,
+          speakerColor: color,
+          text,
+          sceneTitle: roomData.vn.sceneTitle || '',
+          time: formatTime()
+        });
+        roomData.vn.backlog = roomData.vn.backlog.slice(0, 45);
+
+        if ($('vnGmAlsoLogCheck') && $('vnGmAlsoLogCheck').checked) {
+          roomData.logs.unshift({
+            cancelled: false,
+            title: `[스토리] ${speaker ? speaker + ': ' : ''}${text}`,
+            formula: roomData.vn.sceneTitle ? `장소: ${roomData.vn.sceneTitle}` : '비주얼 노벨 대사',
+            time: formatTime()
+          });
+        }
+        saveRoomOnly();
+        renderAll();
+      }
+
+      function getVnScriptLines() {
+        const raw = $('vnScriptQueueInput') ? $('vnScriptQueueInput').value : '';
+        return raw.split('\n').map((l) => l.trim()).filter(Boolean);
+      }
+
+      function updateVnScriptProgressUI() {
+        const lines = getVnScriptLines();
+        if (vnScriptLineIdx > lines.length) vnScriptLineIdx = lines.length;
+        if ($('vnScriptProgressText')) $('vnScriptProgressText').textContent = `진행: ${vnScriptLineIdx} / ${lines.length}줄`;
+      }
+
+      function sendVnScriptAtIndex(idx) {
+        if (mode !== 'gm') return;
+        const lines = getVnScriptLines();
+        if (!lines.length) return toast('대본 입력칸에 대사를 먼저 적어주세요.', 'warn');
+        if (idx < 0 || idx >= lines.length) return toast('마지막 대본 줄까지 모두 송출했습니다.', 'info');
+        const line = lines[idx];
+        const colonIdx = line.indexOf(':');
+        let speaker = '';
+        let body = line;
+        if (colonIdx > 0 && colonIdx <= 20) {
+          speaker = line.slice(0, colonIdx).trim();
+          body = line.slice(colonIdx + 1).trim();
+        }
+        if ($('vnGmSpeakerInput')) $('vnGmSpeakerInput').value = speaker;
+        if ($('vnGmActiveSlotSelect')) $('vnGmActiveSlotSelect').value = speaker ? 'auto' : 'none';
+        vnScriptLineIdx = idx + 1;
+        broadcastVnDialogue(speaker, body, speaker ? 'auto' : 'none');
+        updateVnScriptProgressUI();
+      }
+
+      // 비주얼 노벨 이벤트 바인딩
+      if ($('openVnQuickBtn')) $('openVnQuickBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        vnGmPanelOpen = true;
+        renderVn();
+        if ($('vnSection')) $('vnSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      if ($('vnTogglePlayerVisBtn')) $('vnTogglePlayerVisBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        roomData.vn.visible = !roomData.vn.visible;
+        saveRoomOnly(); renderVn();
+        toast(roomData.vn.visible ? '플레이어 화면에 비주얼 노벨 판을 표시합니다.' : '플레이어 화면에서 비주얼 노벨 판을 숨겼습니다.', 'info');
+      };
+      if ($('vnToggleGmPanelBtn')) $('vnToggleGmPanelBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        vnGmPanelOpen = !vnGmPanelOpen;
+        renderVn();
+      };
+      if ($('vnResetStageBtn')) $('vnResetStageBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        const keepVisible = roomData.vn.visible;
+        roomData.vn = { ...defaultVnData(), visible: keepVisible, backlog: roomData.vn.backlog || [] };
+        saveRoomOnly(); renderVn();
+        toast('비주얼 노벨 무대를 초기화했습니다.', 'info');
+      };
+      if ($('vnDialogueBox')) $('vnDialogueBox').onclick = finishVnTypewriterImmediate;
+      if ($('vnToggleHudBtn')) $('vnToggleHudBtn').onclick = () => {
+        vnHudHidden = !vnHudHidden;
+        $('vnToggleHudBtn').textContent = vnHudHidden ? '대사창 표시' : '대사창 숨김';
+        renderVnStage(roomData.vn);
+      };
+      if ($('vnToggleTheaterBtn')) $('vnToggleTheaterBtn').onclick = () => setVnTheaterMode(!vnTheaterActive);
+      if ($('vnTheaterBackdrop')) $('vnTheaterBackdrop').onclick = () => setVnTheaterMode(false);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && vnTheaterActive) setVnTheaterMode(false);
+      });
+      if ($('vnOpenBacklogBtn')) $('vnOpenBacklogBtn').onclick = () => {
+        $('vnBacklogOverlay').classList.remove('hidden'); $('vnBacklogOverlay').classList.add('flex');
+      };
+      if ($('vnCloseBacklogBtn')) $('vnCloseBacklogBtn').onclick = () => {
+        $('vnBacklogOverlay').classList.add('hidden'); $('vnBacklogOverlay').classList.remove('flex');
+      };
+      if ($('vnClearBacklogBtn')) $('vnClearBacklogBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        roomData.vn.backlog = [];
+        saveRoomOnly(); renderVn();
+        toast('지난 대사 기록을 비웠습니다.', 'info');
+      };
+
+      // GM 대사 송출 및 옵션 이벤트
+      if ($('vnSendDialogueBtn')) $('vnSendDialogueBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        const sp = $('vnGmSpeakerInput') ? $('vnGmSpeakerInput').value : '';
+        const txt = $('vnGmDialogueInput') ? $('vnGmDialogueInput').value : '';
+        broadcastVnDialogue(sp, txt);
+        if ($('vnGmDialogueInput') && txt.trim()) $('vnGmDialogueInput').value = '';
+      };
+      if ($('vnGmDialogueInput')) $('vnGmDialogueInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          if ($('vnSendDialogueBtn')) $('vnSendDialogueBtn').click();
+        }
+      });
+      if ($('vnLoadCurDialogueBtn')) $('vnLoadCurDialogueBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        if ($('vnGmSpeakerInput')) $('vnGmSpeakerInput').value = roomData.vn.speaker || '';
+        if ($('vnGmDialogueInput')) {
+          $('vnGmDialogueInput').value = roomData.vn.dialogue || '';
+          $('vnGmDialogueInput').focus();
+        }
+      };
+      if ($('vnClearDialogueBtn')) $('vnClearDialogueBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        roomData.vn.speaker = '';
+        roomData.vn.dialogue = '';
+        roomData.vn.dialogueId = Date.now();
+        saveRoomOnly(); renderVn();
+      };
+      if ($('vnGmTypewriterCheck')) $('vnGmTypewriterCheck').onchange = (e) => {
+        if (mode !== 'gm') return;
+        roomData.vn.typewriter = e.target.checked;
+        saveRoomOnly();
+      };
+      if ($('vnGmDimInactiveCheck')) $('vnGmDimInactiveCheck').onchange = (e) => {
+        if (mode !== 'gm') return;
+        roomData.vn.dimInactive = e.target.checked;
+        saveRoomOnly(); renderVn();
+      };
+      if ($('vnGmActiveSlotSelect')) $('vnGmActiveSlotSelect').onchange = (e) => {
+        if (mode !== 'gm') return;
+        roomData.vn.activeSlot = e.target.value;
+        saveRoomOnly(); renderVn();
+      };
+
+      // GM 서브 탭 전환
+      if ($('vnSubTabCharsBtn')) $('vnSubTabCharsBtn').onclick = () => { vnActiveSubTab = 'chars'; renderVn(); };
+      if ($('vnSubTabBgBtn')) $('vnSubTabBgBtn').onclick = () => { vnActiveSubTab = 'bg'; renderVn(); };
+      if ($('vnSubTabScriptBtn')) $('vnSubTabScriptBtn').onclick = () => {
+        vnActiveSubTab = 'script';
+        if ($('vnScriptQueueInput') && !$('vnScriptQueueInput').value) {
+          $('vnScriptQueueInput').value = safeGetItem(vnScriptDraftKey()) || '';
+        }
+        renderVn();
+      };
+
+      // GM 배경 & 장소 설정 이벤트
+      if ($('vnGmSceneTitleInput')) $('vnGmSceneTitleInput').onchange = (e) => {
+        if (mode !== 'gm') return;
+        roomData.vn.sceneTitle = e.target.value.trim();
+        saveRoomOnly(); renderVn();
+      };
+      if ($('vnApplyBgBtn')) $('vnApplyBgBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        if ($('vnGmSceneTitleInput')) roomData.vn.sceneTitle = $('vnGmSceneTitleInput').value.trim();
+        const url = ($('vnGmBgUrlInput').value || '').trim();
+        if (url) roomData.vn.bgUrl = url;
+        saveRoomOnly(); renderVn();
+        toast('비주얼 노벨 배경/장소가 반영되었습니다.', 'success');
+      };
+      if ($('vnGmBgFileInput')) $('vnGmBgFileInput').onchange = (e) => {
+        if (mode !== 'gm') return;
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        compressImage(f, 1024, (d) => {
+          roomData.vn.bgUrl = d;
+          saveRoomOnly(); renderVn();
+          toast('비주얼 노벨 배경 사진이 실시간 적용되었습니다.', 'success');
+        });
+      };
+      if ($('vnCopyRoomBgBtn')) $('vnCopyRoomBgBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        if (!roomData.sceneBg) return toast('현재 방에 설정된 배경 사진이 없습니다.', 'warn');
+        roomData.vn.bgUrl = roomData.sceneBg;
+        saveRoomOnly(); renderVn();
+        toast('방 배경 사진을 비주얼 노벨 무대에 가져왔습니다.', 'success');
+      };
+      if ($('vnClearBgBtn')) $('vnClearBgBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        roomData.vn.bgUrl = '';
+        if ($('vnGmBgUrlInput')) $('vnGmBgUrlInput').value = '';
+        saveRoomOnly(); renderVn();
+        toast('비주얼 노벨 배경을 제거했습니다.', 'info');
+      };
+      if ($('vnGmBgFilterSelect')) $('vnGmBgFilterSelect').onchange = (e) => {
+        if (mode !== 'gm') return;
+        roomData.vn.bgFilter = e.target.value;
+        saveRoomOnly(); renderVn();
+      };
+      if ($('vnGmBgDimRange')) $('vnGmBgDimRange').oninput = (e) => {
+        if (mode !== 'gm') return;
+        roomData.vn.bgDim = Number(e.target.value) || 0;
+        if ($('vnGmBgDimText')) $('vnGmBgDimText').textContent = `${roomData.vn.bgDim}%`;
+        renderVnStage(roomData.vn);
+      };
+      if ($('vnGmBgDimRange')) $('vnGmBgDimRange').onchange = () => {
+        if (mode !== 'gm') return;
+        saveRoomOnly();
+      };
+      if ($('vnSaveBgPresetBtn')) $('vnSaveBgPresetBtn').onclick = () => {
+        if (mode !== 'gm') return;
+        const title = (($('vnGmSceneTitleInput') && $('vnGmSceneTitleInput').value.trim()) || roomData.vn.sceneTitle || `장면 ${vnBgRepo.length + 1}`);
+        if (!roomData.vn.bgUrl && !title) return toast('저장할 배경이나 장소명을 설정하세요.', 'warn');
+        vnBgRepo.push({
+          id: 'vnb_' + Date.now(),
+          title,
+          bgUrl: roomData.vn.bgUrl || '',
+          bgDim: roomData.vn.bgDim ?? 25,
+          bgFilter: roomData.vn.bgFilter || 'none'
+        });
+        saveVnBgRepo(); renderVn();
+        toast(`[${title}] 배경 프리셋이 저장되었습니다.`, 'success');
+      };
+
+      // GM 대본 순차 송출 이벤트
+      if ($('vnScriptQueueInput')) $('vnScriptQueueInput').oninput = (e) => {
+        safeSetItem(vnScriptDraftKey(), e.target.value);
+        updateVnScriptProgressUI();
+      };
+      if ($('vnResetScriptIdxBtn')) $('vnResetScriptIdxBtn').onclick = () => {
+        vnScriptLineIdx = 0;
+        updateVnScriptProgressUI();
+        toast('대본 진행 위치를 1번 줄로 초기화했습니다.', 'info');
+      };
+      if ($('vnPrevScriptBtn')) $('vnPrevScriptBtn').onclick = () => {
+        vnScriptLineIdx = Math.max(0, vnScriptLineIdx - 2);
+        sendVnScriptAtIndex(vnScriptLineIdx);
+      };
+      if ($('vnSendNextScriptBtn')) $('vnSendNextScriptBtn').onclick = () => {
+        sendVnScriptAtIndex(vnScriptLineIdx);
+      };
 
       function applyDamageWithShield(entity, rawDmg) {
         const dmg = Math.max(0, Math.round(Number(rawDmg) || 0));
@@ -3445,6 +4499,7 @@
       }
 
       function renderAll() {
+        renderVn();
         renderBoss();
         renderMonsterBar();
         renderSummonBar();
@@ -3506,6 +4561,7 @@
       if ($('joinPlayerBtn')) $('joinPlayerBtn').onclick = () => joinRoom('player');
       if ($('joinGmBtn')) $('joinGmBtn').onclick = () => requireGmPassword(() => joinRoom('gm'));
       if ($('goHomeBtn')) $('goHomeBtn').onclick = () => {
+        setVnTheaterMode(false);
         mode = null;
         $('appShell').classList.add('hidden');
         $('startupScreen').classList.remove('hidden');
